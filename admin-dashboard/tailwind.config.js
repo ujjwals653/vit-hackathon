@@ -35,6 +35,9 @@ export default {
       animation: {
         'fade-in': 'fadeIn 0.4s ease-out forwards',
         'slide-in': 'slideIn 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards',
+        'slide-up': 'slideUp 0.45s cubic-bezier(0.16, 1, 0.3, 1) forwards',
+        'toast-in': 'toastIn 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards',
+        'toast-progress': 'toastProgress 8s linear forwards',
       },
       keyframes: {
         fadeIn: {
@@ -44,7 +47,19 @@ export default {
         slideIn: {
           '0%': { opacity: '0', transform: 'translateX(-20px)' },
           '100%': { opacity: '1', transform: 'translateX(0)' },
-        }
+        },
+        slideUp: {
+          '0%':   { opacity: '0', transform: 'translateX(-50%) translateY(16px)' },
+          '100%': { opacity: '1', transform: 'translateX(-50%) translateY(0)' },
+        },
+        toastIn: {
+          '0%': { opacity: '0', transform: 'translateX(100%)' },
+          '100%': { opacity: '1', transform: 'translateX(0)' },
+        },
+        toastProgress: {
+          '0%': { width: '100%' },
+          '100%': { width: '0%' },
+        },
       },
       boxShadow: {
         'soft': '0 4px 20px -2px rgba(0, 0, 0, 0.05)',

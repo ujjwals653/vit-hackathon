@@ -1,16 +1,26 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import EmergencyCard from '../components/EmergencyCard';
 import HospitalTable from '../components/HospitalTable';
 import Form from '../components/Form';
 import ServiceShortcuts from '../components/ServiceShortcuts';
-import Heatmap from '../components/Heatmap';
+import CityMap from '../components/map/CityMap';
+import RiskChart from '../components/dashboard/RiskChart';
 import { hospitals as initialHospitals } from '../../../shared/hospitals.js'; 
 import { getAvailableEmergencyHospitals, getBestHospital, sortHospitals } from '../../../shared/logic.js';
-import { Building2, Zap, Truck, Search, Activity, Radar } from 'lucide-react';
+import { generateMockIncidents } from '../lib/simulateData';
+import { Building2, Zap, Truck, Search, Activity, Radar, AlertTriangle, Map, Plus } from 'lucide-react';
+import { supabase } from '../lib/supabase';
+import IncidentReportModal from '../components/incidents/IncidentReportModal';
 
 export default function Dashboard() {
   const [hospitals, setHospitals] = useState(initialHospitals);
   const [isSyncing, setIsSyncing] = useState(true);
+  const [mockIncidents] = useState(generateMockIncidents(12));
+  const [reportModalOpen, setReportModalOpen] = useState(false);
+  const [pickedLocation, setPickedLocation] = useState(null);
+  const [mapPickMode, setMapPickMode] = useState(false);
+
+  const clearPickedLocation = useCallback(() => setPickedLocation(null), []);
 
   // Initial load simulation
   useEffect(() => {
@@ -21,6 +31,53 @@ export default function Dashboard() {
   const emergencyReady = getAvailableEmergencyHospitals(hospitals);
   const bestHospital = getBestHospital(hospitals);
   const displayHospitals = sortHospitals(hospitals, 'distance', true);
+
+  const handleRiskBump = async () => {
+    // 1. We mock getting the first zone for hackathon purposes
+    const { data: zones } = await supabase.from('zones').select('id').limit(1);
+    
+    if (!zones || zones.length === 0) {
+      console.warn("No zones exist yet! Please add a zone first or ignore if just UI testing.");
+      // Just making a local mock trigger if no DB is connected
+      const mockPayload = {
+        title: "Hackathon Mock Alert",
+        message: "Manually triggered from Dashboard button (No Supabase DB connected)"
+      };
+      // Dispatch custom event to App.jsx if needed, or rely on App.jsx failing gracefully
+      return;
+    }
+    
+    const zoneId = zones[0].id;
+    
+    // 2. Insert mock high risk snapshot
+    const { data: snapshot, error: snapErr } = await supabase.from('risk_snapshots').insert([{
+      zone_id: zoneId,
+      level: 'high',
+      score: 85,
+      trigger_reason: 'Admin Manual Override',
+      incident_count: 5
+    }]).select().single();
+
+    if (snapErr) {
+      console.error(snapErr);
+      return;
+    }
+
+    // 3. Insert mock alert (since we skipped Edge Function for hackathon)
+    const expiresAt = new Date();
+    expiresAt.setHours(expiresAt.getHours() + 2); // 2 hours from now
+
+    await supabase.from('alerts').insert([{
+      zone_id: zoneId,
+      risk_snapshot_id: snapshot.id,
+      title: "HIGH RISK WARNING - Admin Override",
+      message: "This is a manually triggered emergency alert for demo purposes.",
+      severity: "high",
+      expires_at: expiresAt.toISOString()
+    }]);
+    
+    // The realtime subscription in App.jsx will catch this and display the toast
+  };
 
   const handleUpdate = (newData) => {
     setIsSyncing(true);
@@ -76,21 +133,73 @@ export default function Dashboard() {
           <h2 className="text-2xl font-extrabold text-surface-900 tracking-tight">Dashboard Overview</h2>
           <p className="text-surface-500 font-medium text-sm mt-0.5">Live monitoring and dispatch control</p>
         </div>
-        <div className="relative w-full md:w-[400px]">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-surface-400" size={18} />
-          <input 
-            type="text" 
-            placeholder="Search hospitals, active units, or alerts..." 
-            className="w-full pl-10 pr-4 py-2.5 bg-white border border-surface-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 transition-all text-sm shadow-sm"
-          />
+        <div className="flex flex-col sm:flex-row items-center gap-4 w-full md:w-auto">
+          <button 
+             onClick={handleRiskBump}
+             className="w-full sm:w-auto flex items-center gap-2 bg-red-100 text-red-700 border border-red-200 hover:bg-red-200 px-4 py-2.5 rounded-xl font-bold font-sm transition shadow-sm"
+          >
+             <AlertTriangle size={18} />
+             System Hack: Trigger Risk Bump
+          </button>
+          
+          <div className="relative w-full md:w-[300px]">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-surface-400" size={18} />
+            <input 
+              type="text" 
+              placeholder="Search active units..." 
+              className="w-full pl-10 pr-4 py-2.5 bg-white border border-surface-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 transition-all text-sm shadow-sm"
+            />
+          </div>
         </div>
       </header>
       
       {/* Horizontal Service Shortcuts */}
       <ServiceShortcuts />
 
-      {/* City Command Heatmap */}
-      <Heatmap />
+      {/* Live Map + Risk Chart */}
+      <section className="mb-8">
+        <h3 className="text-lg font-bold text-surface-900 mb-4 flex items-center gap-2">
+          <Map size={18} className="text-brand-500" /> 
+          Live City Command Map
+        </h3>
+        <div className="grid grid-cols-1 gap-6 xl:grid-cols-3 h-[420px]">
+          <div className="relative h-full min-h-[320px] xl:col-span-2">
+            <CityMap
+              incidents={mockIncidents}
+              pickMode={mapPickMode}
+              onPickLocation={(lat, lng) => {
+                setPickedLocation({ lat, lng });
+                setMapPickMode(false);
+              }}
+              pickHighlight={pickedLocation}
+            />
+            <button
+              type="button"
+              onClick={() => setReportModalOpen(true)}
+              className="absolute bottom-4 right-4 z-[30] flex items-center gap-2 rounded-2xl bg-brand-500 px-5 py-3.5 text-sm font-extrabold text-white shadow-orange-glow transition hover:bg-brand-600 active:scale-[0.98]"
+            >
+              <Plus size={20} strokeWidth={2.5} />
+              + Report Incident
+            </button>
+          </div>
+          <div className="h-full">
+            <RiskChart />
+          </div>
+        </div>
+      </section>
+
+      <IncidentReportModal
+        open={reportModalOpen}
+        onClose={() => {
+          setReportModalOpen(false);
+          setMapPickMode(false);
+          setPickedLocation(null);
+        }}
+        pickedLocation={pickedLocation}
+        onClearPickedLocation={clearPickedLocation}
+        mapPickMode={mapPickMode}
+        onRequestMapPick={() => setMapPickMode(true)}
+      />
 
       {/* Section 1: Quick Emergency Services */}
       <section className="mb-10">

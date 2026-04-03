@@ -1,102 +1,343 @@
-import React from 'react';
-import { FileText, Download, TrendingUp, Clock, AlertTriangle } from 'lucide-react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  DndContext,
+  DragOverlay,
+  PointerSensor,
+  useSensor,
+  useSensors,
+  useDraggable,
+  useDroppable,
+} from '@dnd-kit/core';
+import { FileText, Download, ShieldCheck, Loader2 } from 'lucide-react';
+import { supabase } from '../lib/supabase';
+import {
+  incidentTypeMeta,
+  reportTimeAgo,
+} from '../lib/incidentConstants';
+
+const COLUMNS = [
+  { id: 'pending', title: 'Pending' },
+  { id: 'verified', title: 'Verified' },
+  { id: 'resolved', title: 'Resolved' },
+];
+
+function severityBadgeClass(sev) {
+  const s = String(sev || '').toLowerCase();
+  if (s === 'critical') return 'bg-red-100 text-red-800 border-red-200';
+  if (s === 'high') return 'bg-orange-100 text-orange-800 border-orange-200';
+  if (s === 'moderate') return 'bg-amber-100 text-amber-800 border-amber-200';
+  return 'bg-surface-100 text-surface-700 border-surface-200';
+}
+
+function ReportCardContent({ report, compact }) {
+  const meta = incidentTypeMeta(report.incident_type);
+  const prev =
+    report.description?.length > 120
+      ? `${report.description.slice(0, 120)}…`
+      : report.description;
+
+  return (
+    <div
+      className={`rounded-xl border border-surface-200 bg-white p-3 shadow-sm ${
+        compact ? 'opacity-95 shadow-soft-lg' : ''
+      }`}
+    >
+      <div className="flex items-start gap-2">
+        <span className="text-xl leading-none">{meta.emoji}</span>
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-xs font-extrabold capitalize text-surface-900">
+              {meta.label}
+            </span>
+            <span
+              className={`rounded-md border px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wide ${severityBadgeClass(report.severity)}`}
+            >
+              {report.severity}
+            </span>
+          </div>
+          <p className="mt-1 line-clamp-2 text-xs font-medium text-surface-600">{prev}</p>
+          <p className="mt-1 truncate text-[11px] font-semibold text-surface-500">
+            {report.address || 'No address'}
+          </p>
+          <p className="mt-0.5 text-[10px] font-bold uppercase tracking-wider text-surface-400">
+            {reportTimeAgo(report.created_at)}
+          </p>
+          {report.photo_url ? (
+            <img
+              src={report.photo_url}
+              alt=""
+              className="mt-2 h-14 w-14 rounded-lg border border-surface-200 object-cover"
+            />
+          ) : null}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function DraggableReportCard({ report }) {
+  const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({
+    id: report.id,
+    data: { report },
+  });
+  const style = transform
+    ? {
+        transform: `translate3d(${transform.x}px, ${transform.y}px, 0)`,
+        opacity: isDragging ? 0.35 : 1,
+      }
+    : { opacity: isDragging ? 0.35 : 1 };
+
+  return (
+    <div
+      ref={setNodeRef}
+      style={style}
+      className="cursor-grab touch-manipulation active:cursor-grabbing"
+      {...listeners}
+      {...attributes}
+    >
+      <ReportCardContent report={report} />
+    </div>
+  );
+}
+
+function KanbanColumn({ id, title, reports }) {
+  const { setNodeRef, isOver } = useDroppable({ id });
+
+  return (
+    <div
+      ref={setNodeRef}
+      className={`flex min-h-[420px] min-w-[280px] flex-1 flex-col rounded-2xl border-2 border-dashed p-3 transition-colors ${
+        isOver ? 'border-brand-400 bg-brand-50/40' : 'border-surface-200 bg-surface-50/50'
+      }`}
+    >
+      <div className="mb-3 flex items-center justify-between px-1">
+        <h3 className="text-sm font-extrabold uppercase tracking-widest text-surface-700">
+          {title}
+        </h3>
+        <span className="rounded-lg bg-white px-2 py-0.5 text-xs font-extrabold text-surface-600 shadow-sm">
+          {reports.length}
+        </span>
+      </div>
+      <div className="flex flex-1 flex-col gap-3 overflow-y-auto pr-1">
+        {reports.map((r) => (
+          <DraggableReportCard key={r.id} report={r} />
+        ))}
+        {reports.length === 0 ? (
+          <p className="py-8 text-center text-xs font-semibold text-surface-400">Drop reports here</p>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
+function exportCsv(rows) {
+  const headers = [
+    'id',
+    'user_id',
+    'incident_type',
+    'description',
+    'severity',
+    'lat',
+    'lng',
+    'address',
+    'photo_url',
+    'status',
+    'created_at',
+    'verified',
+  ];
+  const esc = (v) => {
+    if (v == null) return '';
+    const s = String(v);
+    if (s.includes(',') || s.includes('"') || s.includes('\n')) {
+      return `"${s.replace(/"/g, '""')}"`;
+    }
+    return s;
+  };
+  const lines = [
+    headers.join(','),
+    ...rows.map((r) => headers.map((h) => esc(r[h])).join(',')),
+  ];
+  const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `resqnet-reports-${Date.now()}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
 
 export default function Reports() {
-  const reports = [
-    { id: 'REP-1042', date: '2026-03-24', type: 'Traffic Collision', location: 'Western Express Highway, Goregaon', status: 'Resolved', responseTime: '8m 42s' },
-    { id: 'REP-1043', date: '2026-03-25', type: 'Industrial Fire', location: 'Sakinaka Industrial Belt', status: 'Resolved', responseTime: '12m 15s' },
-    { id: 'REP-1044', date: '2026-03-25', type: 'Medical Emergency', location: 'Powai Residential Complex', status: 'Resolved', responseTime: '6m 20s' },
-    { id: 'REP-1045', date: '2026-03-26', type: 'Structural Collapse', location: 'Kala Ghoda Heritage', status: 'Under Review', responseTime: '14m 05s' },
-    { id: 'REP-1046', date: '2026-03-26', type: 'Hazmat Spill', location: 'Eastern Freeway, Wadala', status: 'Pending Review', responseTime: 'N/A' },
-    { id: 'REP-1047', date: '2026-03-27', type: 'Public Disturbance', location: 'CSMT Station Terminus', status: 'Resolved', responseTime: '4m 30s' },
-  ];
+  const [reports, setReports] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [activeDrag, setActiveDrag] = useState(null);
+  const [bulkBusy, setBulkBusy] = useState(false);
+
+  const sensors = useSensors(
+    useSensor(PointerSensor, {
+      activationConstraint: { distance: 10 },
+    })
+  );
+
+  const loadReports = useCallback(async () => {
+    setLoading(true);
+    const { data, error } = await supabase
+      .from('reports')
+      .select('*')
+      .order('created_at', { ascending: false });
+    if (!error && data) setReports(data);
+    setLoading(false);
+  }, []);
+
+  useEffect(() => {
+    void loadReports();
+    const ch = supabase
+      .channel('reports-kanban')
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'reports' },
+        () => {
+          void loadReports();
+        }
+      )
+      .subscribe();
+    return () => {
+      supabase.removeChannel(ch);
+    };
+  }, [loadReports]);
+
+  const byStatus = useMemo(() => {
+    const pending = [];
+    const verified = [];
+    const resolved = [];
+    for (const r of reports) {
+      if (r.status === 'pending') pending.push(r);
+      else if (r.status === 'verified') verified.push(r);
+      else if (r.status === 'resolved') resolved.push(r);
+      else pending.push(r);
+    }
+    return { pending, verified, resolved };
+  }, [reports]);
+
+  const onDragEnd = async (event) => {
+    const { active, over } = event;
+    setActiveDrag(null);
+    if (!over) return;
+
+    let newStatus = String(over.id);
+    if (!['pending', 'verified', 'resolved'].includes(newStatus)) {
+      const overReport = reports.find((r) => r.id === over.id);
+      if (overReport && ['pending', 'verified', 'resolved'].includes(overReport.status)) {
+        newStatus = overReport.status;
+      } else {
+        return;
+      }
+    }
+
+    const reportId = active.id;
+    const report = reports.find((r) => r.id === reportId);
+    if (!report || report.status === newStatus) return;
+
+    const verified = newStatus !== 'pending';
+    const { error } = await supabase
+      .from('reports')
+      .update({ status: newStatus, verified })
+      .eq('id', reportId);
+
+    if (!error) {
+      setReports((prev) =>
+        prev.map((r) =>
+          r.id === reportId ? { ...r, status: newStatus, verified } : r
+        )
+      );
+    } else {
+      void loadReports();
+    }
+  };
+
+  const verifyAllPending = async () => {
+    setBulkBusy(true);
+    const { error } = await supabase
+      .from('reports')
+      .update({ status: 'verified', verified: true })
+      .eq('status', 'pending');
+    setBulkBusy(false);
+    if (!error) void loadReports();
+  };
+
+  const exportAll = async () => {
+    const { data } = await supabase.from('reports').select('*');
+    if (data?.length) exportCsv(data);
+  };
 
   return (
     <div className="animate-fade-in pb-12">
-      <header className="mb-10 flex justify-between items-end border-b border-surface-200 pb-6">
+      <header className="mb-8 flex flex-col gap-4 border-b border-surface-200 pb-6 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h2 className="text-3xl font-extrabold text-surface-900 mb-2 tracking-tight flex items-center gap-3">
-            <div className="p-2 bg-blue-50 text-blue-500 rounded-xl shadow-inner inline-flex">
+          <h2 className="mb-2 flex items-center gap-3 text-3xl font-extrabold tracking-tight text-surface-900">
+            <div className="inline-flex rounded-xl bg-blue-50 p-2 text-blue-500 shadow-inner">
               <FileText size={28} />
             </div>
-            Incident Reports
+            Community reports
           </h2>
-          <p className="text-surface-500 font-medium mt-2">Historical dispatch logs and response time analytics.</p>
+          <p className="font-medium text-surface-500">
+            Kanban triage from public incident submissions. Drag cards between columns.
+          </p>
         </div>
-        <button className="flex items-center gap-2 px-4 py-2.5 bg-white border border-surface-200 text-surface-700 font-bold rounded-xl shadow-sm hover:bg-surface-50 transition-colors">
-          <Download size={18} />
-          Export CSV
-        </button>
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={() => void verifyAllPending()}
+            disabled={bulkBusy || byStatus.pending.length === 0}
+            className="btn-primary flex items-center gap-2 py-2.5 text-xs font-extrabold disabled:opacity-50"
+          >
+            {bulkBusy ? <Loader2 className="animate-spin" size={16} /> : <ShieldCheck size={16} />}
+            Verify all pending
+          </button>
+          <button
+            type="button"
+            onClick={() => void exportAll()}
+            className="btn-secondary flex items-center gap-2 py-2.5 text-xs font-extrabold"
+          >
+            <Download size={16} />
+            Export CSV
+          </button>
+        </div>
       </header>
 
-      {/* Analytics Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-10">
-        <div className="card p-6 border border-surface-200 shadow-soft bg-white">
-          <div className="flex items-center gap-4">
-            <div className="p-3 bg-brand-50 text-brand-600 rounded-xl"><TrendingUp size={24} /></div>
-            <div>
-              <p className="text-xs font-extrabold text-surface-500 uppercase tracking-widest">Total Reports</p>
-              <p className="text-2xl font-extrabold text-surface-900 mt-1">1,204</p>
-            </div>
+      {loading ? (
+        <div className="flex items-center justify-center py-24 text-surface-500">
+          <Loader2 className="mr-2 animate-spin" size={24} />
+          <span className="font-bold">Loading reports…</span>
+        </div>
+      ) : (
+        <DndContext
+          sensors={sensors}
+          onDragStart={({ active }) => {
+            const r = reports.find((x) => x.id === active.id);
+            setActiveDrag(r || null);
+          }}
+          onDragEnd={onDragEnd}
+          onDragCancel={() => setActiveDrag(null)}
+        >
+          <div className="flex flex-col gap-4 lg:flex-row lg:items-start">
+            {COLUMNS.map((col) => (
+              <KanbanColumn
+                key={col.id}
+                id={col.id}
+                title={col.title}
+                reports={byStatus[col.id] || []}
+              />
+            ))}
           </div>
-        </div>
-        <div className="card p-6 border border-surface-200 shadow-soft bg-white">
-          <div className="flex items-center gap-4">
-            <div className="p-3 bg-green-50 text-green-600 rounded-xl"><Clock size={24} /></div>
-            <div>
-              <p className="text-xs font-extrabold text-surface-500 uppercase tracking-widest">Avg Response Time</p>
-              <p className="text-2xl font-extrabold text-surface-900 mt-1">9m 12s</p>
-            </div>
-          </div>
-        </div>
-        <div className="card p-6 border border-surface-200 shadow-soft bg-white">
-          <div className="flex items-center gap-4">
-            <div className="p-3 bg-amber-50 text-amber-600 rounded-xl"><AlertTriangle size={24} /></div>
-            <div>
-              <p className="text-xs font-extrabold text-surface-500 uppercase tracking-widest">Pending Reviews</p>
-              <p className="text-2xl font-extrabold text-surface-900 mt-1">12</p>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Reports Table */}
-      <div className="card overflow-hidden border border-surface-200 shadow-soft bg-white">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse">
-            <thead>
-              <tr className="bg-surface-50 border-b border-surface-200 text-surface-500 text-xs uppercase tracking-wider font-extrabold">
-                <th className="p-4 pl-6">Report ID</th>
-                <th className="p-4">Date</th>
-                <th className="p-4">Incident Type</th>
-                <th className="p-4">Location</th>
-                <th className="p-4 text-center">Response</th>
-                <th className="p-4 pr-6 text-right">Status</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-surface-100">
-              {reports.map((report) => (
-                <tr key={report.id} className="hover:bg-surface-50 transition-colors">
-                  <td className="p-4 pl-6"><span className="font-bold text-brand-600">{report.id}</span></td>
-                  <td className="p-4 text-surface-600 font-semibold">{report.date}</td>
-                  <td className="p-4 font-bold text-surface-900">{report.type}</td>
-                  <td className="p-4 text-surface-600 font-semibold">{report.location}</td>
-                  <td className="p-4 text-center font-extrabold text-surface-700">{report.responseTime}</td>
-                  <td className="p-4 pr-6 text-right">
-                    <span className={`inline-flex items-center px-2.5 py-1.5 rounded-md text-[10px] uppercase font-extrabold shadow-sm ${
-                      report.status === 'Resolved' ? 'bg-green-100 text-green-700 border border-green-200' :
-                      report.status === 'Under Review' ? 'bg-amber-100 text-amber-700 border border-amber-200' :
-                      'bg-surface-100 text-surface-700 border border-surface-200'
-                    }`}>
-                      {report.status}
-                    </span>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </div>
+          <DragOverlay dropAnimation={null}>
+            {activeDrag ? (
+              <div className="max-w-[300px] cursor-grabbing">
+                <ReportCardContent report={activeDrag} compact />
+              </div>
+            ) : null}
+          </DragOverlay>
+        </DndContext>
+      )}
     </div>
   );
 }
