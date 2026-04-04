@@ -14,6 +14,7 @@ export default function CityMap({
   pickMode = false,
   onPickLocation,
   pickHighlight = null,
+  flyToPoint = null,
 }) {
   const mapRef = useRef(null);
   const containerRef = useRef(null);
@@ -186,6 +187,17 @@ export default function CityMap({
       pickMarkerRef.current = m;
     }
   }, [pickHighlight?.lat, pickHighlight?.lng]);
+
+  // Fly to a point when an alert is clicked in the AlertFeed
+  useEffect(() => {
+    if (!flyToPoint?.lat || !flyToPoint?.lng) return;
+    const map = mapInstanceRef.current;
+    if (!map) return;
+    map.flyTo([flyToPoint.lat, flyToPoint.lng], flyToPoint.zoom ?? 14, {
+      animate: true,
+      duration: 1.2,
+    });
+  }, [flyToPoint?.lat, flyToPoint?.lng]);
 
   useEffect(() => {
     if (!mapInstanceRef.current) return;

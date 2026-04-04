@@ -21,7 +21,7 @@ const getSeverityColor = (severity) => {
   }
 };
 
-export default function AlertFeed({ alerts = [] }) {
+export default function AlertFeed({ alerts = [], onAlertClick }) {
   const { isDemoMode } = useDemo();
   
   // Use demo data if active and no real alerts, or fake it entirely for layout purposes
@@ -50,7 +50,8 @@ export default function AlertFeed({ alerts = [] }) {
           displayAlerts.map((alert, idx) => (
              <div 
               key={alert.id || idx}
-              className={`p-3 rounded-xl border flex gap-3 items-start transition-all hover:shadow-md animate-slide-in`}
+              onClick={() => onAlertClick?.(alert)}
+              className={`p-3 rounded-xl border flex gap-3 items-start transition-all hover:shadow-md hover:border-brand-300 animate-slide-in cursor-pointer active:scale-[0.98]`}
               style={{ animationDelay: `${idx * 100}ms` }}
             >
               <div className={`p-2 rounded-lg ${getSeverityColor(alert.severity)} shrink-0`}>

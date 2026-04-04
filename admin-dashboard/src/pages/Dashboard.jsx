@@ -8,6 +8,7 @@ import { Activity, ShieldAlert, Users, CheckCircle, Search, AlertTriangle, Plus 
 import { fetchApi } from '../lib/api';
 import IncidentReportModal from '../components/incidents/IncidentReportModal';
 import { useDemo } from '../context/DemoContext';
+import { MUMBAI_ZONES } from '../lib/geoUtils';
 
 export default function Dashboard() {
   const { isDemoMode } = useDemo();
@@ -24,8 +25,25 @@ export default function Dashboard() {
   const [reportModalOpen, setReportModalOpen] = useState(false);
   const [pickedLocation, setPickedLocation] = useState(null);
   const [mapPickMode, setMapPickMode] = useState(false);
+  const [flyToPoint, setFlyToPoint] = useState(null);
 
   const clearPickedLocation = useCallback(() => setPickedLocation(null), []);
+
+  const handleAlertClick = useCallback((alert) => {
+    // Try direct coordinates first (demo/mock incidents have these)
+    const lat = alert.latitude ?? alert.location?.coordinates?.[1];
+    const lng = alert.longitude ?? alert.location?.coordinates?.[0];
+    if (lat != null && lng != null) {
+      setFlyToPoint({ lat, lng, zoom: 15 });
+      return;
+    }
+    // Fall back to zone lookup by zone_id or zone name
+    const zoneName = alert.zone || alert.zones?.name || alert.location_name;
+    const zone = MUMBAI_ZONES.find(
+      (z) => z.id === alert.zone_id || z.name === zoneName
+    );
+    if (zone) setFlyToPoint({ lat: zone.lat, lng: zone.lng, zoom: 14 });
+  }, []);
 
   // Fetch real data from FastAPI
   const fetchData = async () => {
@@ -126,6 +144,7 @@ export default function Dashboard() {
               setMapPickMode(false);
             }}
             pickHighlight={pickedLocation}
+            flyToPoint={flyToPoint}
           />
           <button
             type="button"
@@ -137,7 +156,7 @@ export default function Dashboard() {
           </button>
         </div>
         <div className="xl:col-span-2 h-full min-h-0">
-          <AlertFeed alerts={displayAlerts} />
+          <AlertFeed alerts={displayAlerts} onAlertClick={handleAlertClick} />
         </div>
       </div>
 
