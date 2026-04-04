@@ -9,7 +9,7 @@ import httpx
 router = APIRouter(prefix="/risk", tags=["Risk"])
 
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "")
-GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-1.5-flash")
+GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-2.5-flash")
 
 WEIGHTS = {
     "flood": 3.0,
@@ -84,7 +84,7 @@ class PredictRequest(BaseModel):
 
 
 def _parse_json_block(text: str) -> dict:
-    """Extract JSON from Claude's response even if wrapped in fences."""
+    """Extract JSON from Gemini's response even if wrapped in fences."""
     text = text.strip()
     m = re.search(r'```(?:json)?\s*([\s\S]+?)\s*```', text)
     if m:
@@ -96,7 +96,7 @@ def _parse_json_block(text: str) -> dict:
 
 
 def _build_demo_result(s: SensorReadings) -> dict:
-    """Deterministic fallback when Claude API key is not set."""
+    """Deterministic fallback when Gemini API key is not set."""
     rain = s.rainfallMmPerHr
     temp = s.temperatureC
     aqi  = s.aqi
@@ -133,9 +133,9 @@ async def predict_risk(body: PredictRequest):
         prompt = f"""You are an urban disaster risk AI. Given these sensor readings for a city zone:
 {json.dumps(sensors_dict, indent=2)}
 Return ONLY a JSON object with exactly this shape (no extra text):
-{{ "overallRisk": 0-100, "confidence": 0-100, "estimatedImpactRadius": km,
-   "predictions": [{{"type": str, "probability": 0-100, "description": str}}],
-   "recommendedActions": [{{"action": str, "urgency": "immediate"|"soon"|"monitor"}}] }}"""
+{{ "overallRisk": 50, "confidence": 80, "estimatedImpactRadius": 2.5,
+   "predictions": [{{"type": "string", "probability": 80, "description": "string"}}],
+   "recommendedActions": [{{"action": "string", "urgency": "immediate"}}] }}"""
 
         gemini_url = f"https://generativelanguage.googleapis.com/v1beta/models/{GEMINI_MODEL}:generateContent?key={GEMINI_API_KEY}"
         async with httpx.AsyncClient(timeout=30) as client:
@@ -144,7 +144,7 @@ Return ONLY a JSON object with exactly this shape (no extra text):
                 headers={"content-type": "application/json"},
                 json={
                     "contents": [{"parts": [{"text": prompt}]}],
-                    "generationConfig": {"temperature": 0.2, "maxOutputTokens": 1024},
+                    "generationConfig": {"temperature": 0.2, "maxOutputTokens": 8192},
                 },
             )
         if not resp.is_success:
@@ -154,7 +154,7 @@ Return ONLY a JSON object with exactly this shape (no extra text):
         try:
             result = _parse_json_block(text)
         except Exception:
-            raise HTTPException(status_code=502, detail=f"Claude returned unparseable output: {text[:300]}")
+            raise HTTPException(status_code=502, detail=f"Gemini returned unparseable output: {text[:300]}")
 
     # Save to Supabase (fire-and-forget via try/except)
     try:
@@ -171,5 +171,9 @@ Return ONLY a JSON object with exactly this shape (no extra text):
 
 @router.get("/predictions")
 def get_predictions(limit: int = 20):
-    return supabase.table("risk_predictions")\
-        .select("*").order("created_at", desc=True).limit(limit).execute().data
+    try:
+        return supabase.table("risk_predictions")\
+            .select("*").order("created_at", desc=True).limit(limit).execute().data
+    except Exception as e:
+        print(f"Warning: could not fetch risk_predictions (did you run the SQL migration?): {e}")
+        return []

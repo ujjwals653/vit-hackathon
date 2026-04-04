@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'screens/role_screen.dart';
+import 'screens/phone_input_screen.dart';
 
 void main() {
   runApp(const EmergencyFinderApp());
@@ -26,7 +26,7 @@ class EmergencyFinderApp extends StatelessWidget {
           ),
         ),
       ),
-      home: const RoleScreen(),
+      home: const PhoneInputScreen(),
     );
   }
 }

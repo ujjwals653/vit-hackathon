@@ -9,7 +9,7 @@ import {
   History,
 } from 'lucide-react';
 import RiskScanMiniMap from './RiskScanMiniMap';
-import { buildDemoRiskResult, normalizeRiskResult } from '../../lib/riskScanClaude';
+import { buildDemoRiskResult, normalizeRiskResult } from '../../lib/riskScanAI';
 import { fetchApi } from '../../lib/api';
 
 const MAX_HISTORY = 10;
@@ -392,11 +392,9 @@ export default function RiskScanPanel() {
                 <div>
                   <p>{error}</p>
                   <p className="mt-1 text-xs font-semibold text-red-700">
-                    Dev: set <code className="rounded bg-red-100 px-1">ANTHROPIC_API_KEY</code> in{' '}
-                    <code className="rounded bg-red-100 px-1">.env</code> and use{' '}
-                    <code className="rounded bg-red-100 px-1">npm run dev</code> (Vite proxy). For
-                    production, set <code className="rounded bg-red-100 px-1">VITE_RISKSCAN_API_URL</code>{' '}
-                    to your serverless endpoint.
+                    Dev: set <code className="rounded bg-red-100 px-1">GEMINI_API_KEY</code> in{' '}
+                    <code className="rounded bg-red-100 px-1">backend/.env</code> and ensure{' '}
+                    the FastAPI backend is running via <code className="rounded bg-red-100 px-1">uvicorn main:app</code>.
                   </p>
                   <button
                     type="button"
@@ -503,7 +501,7 @@ export default function RiskScanPanel() {
 
               {demoMode ? (
                 <p className="text-center text-[11px] font-bold text-amber-700">
-                  Demo projection — not from Claude API.
+                  Demo projection — not from Gemini API.
                 </p>
               ) : null}
             </div>

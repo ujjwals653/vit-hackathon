@@ -9,7 +9,8 @@ import {
   incidentTypeMeta,
 } from '../../lib/incidentConstants';
 import { reverseGeocode } from '../../lib/reverseGeocode';
-import { getReporterUserId, enqueueReport } from '../../lib/reportsQueue';
+import { enqueueReport } from '../../lib/reportsQueue';
+import { useAuth } from '../../context/AuthContext';
 
 const DESC_MAX = 280;
 
@@ -43,6 +44,7 @@ export default function IncidentReportModal({
   mapPickMode,
   onRequestMapPick,
 }) {
+  const { user } = useAuth();
   const [step, setStep] = useState(1);
   const [incidentType, setIncidentType] = useState(null);
   const [severityIdx, setSeverityIdx] = useState(1);
@@ -166,7 +168,7 @@ export default function IncidentReportModal({
   const handleSubmit = async () => {
     setError(null);
     setSubmitting(true);
-    const userId = getReporterUserId();
+    const userId = user?.id; // Must exist due to route protection
     let photo_url = null;
     if (photoFile) {
       if (navigator.onLine) {
