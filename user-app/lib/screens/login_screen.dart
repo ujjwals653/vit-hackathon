@@ -102,16 +102,26 @@ class _LoginScreenState extends State<LoginScreen>
           return;
         }
 
-        // If email confirmation is OFF the session is immediately active
-        if (res.session != null) {
-          _goHome();
-        } else {
+        // If session is null, email confirmation is ON — attempt immediate sign in
+        // (works only if admin turned OFF "Confirm email" in Supabase Dashboard)
+        if (res.session == null) {
+          try {
+            final signInRes = await Supabase.instance.client.auth.signInWithPassword(
+              email: email,
+              password: password,
+            );
+            if (signInRes.session != null) {
+              _goHome();
+              return;
+            }
+          } catch (_) {}
           _setSuccess(
-            'Account created! If you are asked to verify an email, please '
-            'contact the administrator to disable email confirmation in '
-            'Supabase (Auth > Providers > Email > Confirm email: OFF).',
+            'Account created! Please disable "Confirm email" in Supabase Dashboard '
+            '(Auth → Providers → Email → Confirm email: OFF), then sign in.',
           );
+          return;
         }
+        _goHome();
       } else {
         final res = await Supabase.instance.client.auth.signInWithPassword(
           email: email,

@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import '../widgets/report_incident_sheet.dart';
 import 'home_map_screen.dart';
 import 'alerts_feed_screen.dart';
 import 'advice_screen.dart';
+import 'login_screen.dart';
 
 class DiscoverScreen extends StatefulWidget {
   const DiscoverScreen({super.key});
@@ -60,6 +62,16 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (context) => const ReportIncidentSheet(),
+    );
+  }
+
+  Future<void> _signOut() async {
+    await Supabase.instance.client.auth.signOut();
+    if (!mounted) return;
+    Navigator.pushAndRemoveUntil(
+      context,
+      MaterialPageRoute(builder: (_) => const LoginScreen()),
+      (route) => false,
     );
   }
 
@@ -341,11 +353,53 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
                         ),
                       ),
                       const SizedBox(width: 12),
-                      const CircleAvatar(
-                        radius: 22,
-                        backgroundColor: Color(0xFFFFF7ED),
-                        child: Icon(Icons.person, color: _orange),
-                      ),
+                      // ── Avatar with logout popup ──
+                      Builder(builder: (ctx) {
+                        final user = Supabase.instance.client.auth.currentUser;
+                        final name = user?.userMetadata?['full_name'] as String? ?? 'User';
+                        final initials = name.isNotEmpty
+                            ? name.trim().split(' ').map((e) => e.isNotEmpty ? e[0] : '').take(2).join().toUpperCase()
+                            : 'U';
+                        return PopupMenuButton<String>(
+                          offset: const Offset(0, 50),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                          onSelected: (val) {
+                            if (val == 'logout') _signOut();
+                          },
+                          itemBuilder: (_) => [
+                            PopupMenuItem(
+                              enabled: false,
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(name, style: const TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF1E293B), fontSize: 14)),
+                                  if (user?.userMetadata?['phone'] != null)
+                                    Text('+91 ${user?.userMetadata?['phone']}', style: const TextStyle(color: Color(0xFF64748B), fontSize: 12)),
+                                ],
+                              ),
+                            ),
+                            const PopupMenuDivider(),
+                            const PopupMenuItem(
+                              value: 'logout',
+                              child: Row(
+                                children: [
+                                  Icon(Icons.logout_rounded, color: Color(0xFFBE123C), size: 18),
+                                  SizedBox(width: 10),
+                                  Text('Log Out', style: TextStyle(color: Color(0xFFBE123C), fontWeight: FontWeight.w600)),
+                                ],
+                              ),
+                            ),
+                          ],
+                          child: CircleAvatar(
+                            radius: 22,
+                            backgroundColor: const Color(0xFFFFF7ED),
+                            child: Text(
+                              initials,
+                              style: const TextStyle(color: _orange, fontWeight: FontWeight.bold, fontSize: 14),
+                            ),
+                          ),
+                        );
+                      }),
                     ],
                   ),
                 ),
