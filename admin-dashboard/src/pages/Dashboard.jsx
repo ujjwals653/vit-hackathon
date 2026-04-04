@@ -27,14 +27,16 @@ function loadVerifiedCommunityReports() {
 }
 
 export default function Dashboard() {
+  const { isDemoMode } = useDemo();
   const [hospitals, setHospitals] = useState(initialHospitals);
   const [isSyncing, setIsSyncing] = useState(true);
+  
+  const [verifiedReports, setVerifiedReports] = useState([]);
   const [verifiedCommunityIncidents, setVerifiedCommunityIncidents] = useState([]);
 
   // Real data state vs Demo data
-  const baseIncidents = isDemoMode ? generateMockIncidents(12) : incidents;
-  const displayIncidents = [...baseIncidents, ...verifiedCommunityIncidents];
-  const displayAlerts = isDemoMode ? generateMockIncidents(8) : alerts; // using incidents as fake alerts
+  const baseIncidents = generateMockIncidents(12);
+  const displayIncidents = [...baseIncidents, ...verifiedReports, ...verifiedCommunityIncidents];
 
   const [reportModalOpen, setReportModalOpen] = useState(false);
   const [pickedLocation, setPickedLocation] = useState(null);
@@ -53,7 +55,7 @@ export default function Dashboard() {
       const { data } = await supabase.from('reports').select('*').eq('status', 'verified');
       if (data) setVerifiedReports(data);
     };
-    fetchVerified();
+    void fetchVerified();
 
     const ch = supabase.channel('dashboard-verified-reports')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'reports' }, () => {
@@ -64,28 +66,40 @@ export default function Dashboard() {
     return () => { supabase.removeChannel(ch); };
   }, []);
 
+  // Load localStorage demo community reports
+  useEffect(() => {
+    setVerifiedCommunityIncidents(loadVerifiedCommunityReports());
+
+    const handleStorage = () => {
+      setVerifiedCommunityIncidents(loadVerifiedCommunityReports());
+    };
+    const handleCustomEvent = () => {
+      setVerifiedCommunityIncidents(loadVerifiedCommunityReports());
+    };
+
+    window.addEventListener('storage', handleStorage);
+    window.addEventListener('community-report-verified', handleCustomEvent);
+
+    return () => {
+      window.removeEventListener('storage', handleStorage);
+      window.removeEventListener('community-report-verified', handleCustomEvent);
+    };
+  }, []);
+
   const emergencyReady = getAvailableEmergencyHospitals(hospitals);
   const bestHospital = getBestHospital(hospitals);
   const displayHospitals = sortHospitals(hospitals, 'distance', true);
 
   const handleRiskBump = async () => {
-    // 1. We mock getting the first zone for hackathon purposes
     const { data: zones } = await supabase.from('zones').select('id').limit(1);
 
     if (!zones || zones.length === 0) {
       console.warn("No zones exist yet! Please add a zone first or ignore if just UI testing.");
-      // Just making a local mock trigger if no DB is connected
-      const mockPayload = {
-        title: "Hackathon Mock Alert",
-        message: "Manually triggered from Dashboard button (No Supabase DB connected)"
-      };
-      // Dispatch custom event to App.jsx if needed, or rely on App.jsx failing gracefully
       return;
     }
 
     const zoneId = zones[0].id;
 
-    // 2. Insert mock high risk snapshot
     const { data: snapshot, error: snapErr } = await supabase.from('risk_snapshots').insert([{
       zone_id: zoneId,
       level: 'high',
@@ -99,9 +113,8 @@ export default function Dashboard() {
       return;
     }
 
-    // 3. Insert mock alert (since we skipped Edge Function for hackathon)
     const expiresAt = new Date();
-    expiresAt.setHours(expiresAt.getHours() + 2); // 2 hours from now
+    expiresAt.setHours(expiresAt.getHours() + 2);
 
     await supabase.from('alerts').insert([{
       zone_id: zoneId,
@@ -111,13 +124,10 @@ export default function Dashboard() {
       severity: "high",
       expires_at: expiresAt.toISOString()
     }]);
-
-    // The realtime subscription in App.jsx will catch this and display the toast
   };
 
   const handleUpdate = (newData) => {
     setIsSyncing(true);
-    // Simulate real-time network transaction
     setTimeout(() => {
       setHospitals(prev => {
         const existing = prev.find(h => h.name.toLowerCase() === newData.name.toLowerCase());
@@ -143,39 +153,8 @@ export default function Dashboard() {
         }
       });
       setIsSyncing(false);
-    }
+    }, 1500);
   };
-
-  useEffect(() => {
-    fetchData();
-    setVerifiedCommunityIncidents(loadVerifiedCommunityReports());
-
-    const handleStorage = () => {
-      setVerifiedCommunityIncidents(loadVerifiedCommunityReports());
-    };
-    const handleCustomEvent = () => {
-      setVerifiedCommunityIncidents(loadVerifiedCommunityReports());
-    };
-
-    window.addEventListener('storage', handleStorage);
-    window.addEventListener('community-report-verified', handleCustomEvent);
-
-    // 30-second polling fallback
-    const interval = setInterval(fetchData, 30000);
-    return () => {
-      window.removeEventListener('storage', handleStorage);
-      window.removeEventListener('community-report-verified', handleCustomEvent);
-      clearInterval(interval);
-    };
-  }, [isDemoMode]);
-
-  // Sparkline Memo
-  const sparklines = React.useMemo(() => ({
-    active: generateMockSparkline(10),
-    zones: generateMockSparkline(10),
-    reports: generateMockSparkline(10),
-    resolved: generateMockSparkline(10),
-  }), [isDemoMode]);
 
   return (
     <div className="animate-fade-in pb-10 relative">
@@ -232,7 +211,7 @@ export default function Dashboard() {
         <div className="grid grid-cols-1 gap-6 xl:grid-cols-3 h-[420px]">
           <div className="relative h-full min-h-[320px] xl:col-span-2">
             <CityMap
-              incidents={[...mockIncidents, ...verifiedReports]}
+              incidents={displayIncidents}
               pickMode={mapPickMode}
               onPickLocation={(lat, lng) => {
                 setPickedLocation({ lat, lng });
