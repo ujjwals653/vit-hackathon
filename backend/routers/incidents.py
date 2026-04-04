@@ -19,13 +19,15 @@ def get_incident(incident_id: str):
     return result.data
 
 @router.post("/", status_code=201)
-def create_incident(incident: IncidentCreate, user_id: str):
+def create_incident(incident: IncidentCreate, user_id: str = None):
     payload = incident.model_dump()
     # PostGIS point — zone_id auto-assigned by DB trigger
-    payload["location"] = f"POINT({incident.longitude} {incident.latitude})"
-    payload["user_id"] = user_id
-    payload.pop("latitude")
-    payload.pop("longitude")
+    if payload.get('latitude') is not None and payload.get('longitude') is not None:
+        payload["location"] = f"POINT({incident.longitude} {incident.latitude})"
+    payload.pop("latitude", None)
+    payload.pop("longitude", None)
+    if user_id:
+        payload["user_id"] = user_id
     return supabase.table("incidents").insert(payload).execute().data
 
 @router.patch("/{incident_id}")

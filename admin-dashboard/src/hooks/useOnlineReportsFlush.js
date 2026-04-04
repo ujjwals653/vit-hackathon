@@ -1,15 +1,15 @@
 import { useCallback, useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
-import { getQueuedReports, setQueuedReports } from '../lib/reportsQueue';
+import { getQueuedReports, setQueuedReports, getReporterUserId } from '../lib/reportsQueue';
+import { fetchApi } from '../lib/api';
 
-function rowFromQueued(item) {
+function payloadFromQueued(item) {
   return {
-    user_id: item.user_id,
-    type: item.type || item.incident_type, // fallback for legacy queued items
+    type: item.type || item.incident_type || 'hazard', // fallback for legacy
     description: item.description,
-    location: item.location || (item.lat != null && item.lng != null ? `POINT(${item.lng} ${item.lat})` : null),
-    photo_url: item.photo_url ?? null,
-    status: item.status || 'pending',
+    latitude: item.latitude || item.lat,
+    longitude: item.longitude || item.lng,
+    photo_url: item.photo_url || null,
     offline_synced: true,
   };
 }
@@ -26,11 +26,20 @@ export function useOnlineReportsFlush() {
     setSyncing(true);
     setMessage('Syncing offline reports...');
 
-    const remaining = [];
-    for (const item of queue) {
-      const row = rowFromQueued(item);
-      const { error } = await supabase.from('incidents').insert(row);
-      if (error) remaining.push(item);
+    let remaining = [];
+    const payloads = queue.map(payloadFromQueued);
+    const userId = getReporterUserId();
+    
+    try {
+      await fetchApi(`/incidents/sync-offline?user_id=${userId}`, {
+        method: 'POST',
+        body: JSON.stringify(payloads)
+      });
+      // Success, clear queue
+      setQueuedReports([]);
+    } catch(error) {
+      console.error(error);
+      remaining = queue; // Keep all if batch fails
     }
 
     setQueuedReports(remaining);
@@ -45,10 +54,10 @@ export function useOnlineReportsFlush() {
 
   useEffect(() => {
     const run = () => {
-      void flush();
+      // void flush(); // Disabled per user request
     };
     window.addEventListener('online', run);
-    run();
+    // run(); // Disabled per user request
     return () => window.removeEventListener('online', run);
   }, [flush]);
 

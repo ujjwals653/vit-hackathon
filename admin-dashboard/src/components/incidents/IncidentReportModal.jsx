@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { X, MapPin, Crosshair, Loader2, CheckCircle2, Camera } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
+import { fetchApi } from '../../lib/api';
 import {
   INCIDENT_TYPES,
   SEVERITY_LEVELS,
@@ -153,17 +154,18 @@ export default function IncidentReportModal({
 
     const lat = pickedLocation?.lat ?? gpsCoords?.lat ?? null;
     const lng = pickedLocation?.lng ?? gpsCoords?.lng ?? null;
-    const row = {
-      user_id: userId,
+
+    const payload = {
       type: incidentType,
       description: description.trim(),
-      location: lat != null && lng != null ? `POINT(${lng} ${lat})` : null,
-      photo_url,
-      status: 'pending',
+      latitude: lat,
+      longitude: lng,
+      photo_url: photo_url || null,
+      offline_synced: false
     };
 
     if (!navigator.onLine) {
-      enqueueReport(row);
+      enqueueReport(payload);
       setDone({
         id: null,
         offline: true,
@@ -172,14 +174,20 @@ export default function IncidentReportModal({
       return;
     }
 
-    const { data, error: insErr } = await supabase.from('incidents').insert(row).select('id').single();
-    setSubmitting(false);
-    if (insErr) {
-      enqueueReport(row);
+    try {
+      const data = await fetchApi(`/incidents/?user_id=${userId}`, {
+        method: 'POST',
+        body: JSON.stringify(payload)
+      });
+      
+      setSubmitting(false);
+      setDone({ id: data ? data[0]?.id : 'unknown', offline: false });
+    } catch (e) {
+      console.error(e);
+      setSubmitting(false);
+      enqueueReport(payload);
       setDone({ id: null, offline: true });
-      return;
     }
-    setDone({ id: data.id, offline: false });
   };
 
   if (!open) return null;
