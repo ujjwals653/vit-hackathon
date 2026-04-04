@@ -1,22 +1,36 @@
 import 'package:flutter/material.dart';
-import 'screens/phone_input_screen.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import 'screens/login_screen.dart';
+import 'screens/discover_screen.dart';
 
-void main() {
-  runApp(const EmergencyFinderApp());
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+
+  await Supabase.initialize(
+    url: 'https://uwvdlherkwmnjuintsai.supabase.co',
+    anonKey:
+        'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InV3dmRsaGVya3dtbmp1aW50c2FpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzUyMzQ2NzEsImV4cCI6MjA5MDgxMDY3MX0.NiRn--SGLhE9g7Sfkit3E_b6i8YhBaEU0vbSUDPWA3E',
+  );
+
+  runApp(const ResQNetApp());
 }
 
-class EmergencyFinderApp extends StatelessWidget {
-  const EmergencyFinderApp({Key? key}) : super(key: key);
+class ResQNetApp extends StatelessWidget {
+  const ResQNetApp({super.key});
 
   @override
   Widget build(BuildContext context) {
+    // Check if there's already an active session
+    final session = Supabase.instance.client.auth.currentSession;
+
     return MaterialApp(
-      title: 'Emergency Finder',
+      title: 'ResQNet',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         brightness: Brightness.light,
         primaryColor: const Color(0xFFF97316),
         scaffoldBackgroundColor: const Color(0xFFF8FAFC),
+        fontFamily: 'Roboto',
         elevatedButtonTheme: ElevatedButtonThemeData(
           style: ElevatedButton.styleFrom(
             backgroundColor: const Color(0xFFF97316),
@@ -26,7 +40,8 @@ class EmergencyFinderApp extends StatelessWidget {
           ),
         ),
       ),
-      home: const PhoneInputScreen(),
+      // Route directly to discover if already logged in, otherwise login
+      home: session != null ? const DiscoverScreen() : const LoginScreen(),
     );
   }
 }
