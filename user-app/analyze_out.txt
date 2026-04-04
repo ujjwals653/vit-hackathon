@@ -1,0 +1,68 @@
+Analyzing user-app...                                           
+
+   info - Parameter 'key' could be a super parameter - lib\main.dart:9:9 - use_super_parameters
+   info - Unnecessary use of multiple underscores - lib\screens\advice_screen.dart:34:76 - unnecessary_underscores
+   info - Unnecessary use of multiple underscores - lib\screens\advice_screen.dart:34:80 - unnecessary_underscores
+   info - Unnecessary use of multiple underscores - lib\screens\advice_screen.dart:36:76 - unnecessary_underscores
+   info - Unnecessary use of multiple underscores - lib\screens\advice_screen.dart:36:80 - unnecessary_underscores
+   info - Unnecessary use of multiple underscores - lib\screens\advice_screen.dart:38:76 - unnecessary_underscores
+   info - Unnecessary use of multiple underscores - lib\screens\advice_screen.dart:38:80 - unnecessary_underscores
+   info - Unnecessary use of multiple underscores - lib\screens\advice_screen.dart:227:41 - unnecessary_underscores
+   info - The import of 'package:flutter/services.dart' is unnecessary because all of the used elements are also provided by the import of 'package:flutter/material.dart' - lib\screens\alerts_feed_screen.dart:2:8 - unnecessary_import
+   info - Unnecessary use of multiple underscores - lib\screens\alerts_feed_screen.dart:83:76 - unnecessary_underscores
+   info - Unnecessary use of multiple underscores - lib\screens\alerts_feed_screen.dart:83:80 - unnecessary_underscores
+   info - Unnecessary use of multiple underscores - lib\screens\alerts_feed_screen.dart:85:76 - unnecessary_underscores
+   info - Unnecessary use of multiple underscores - lib\screens\alerts_feed_screen.dart:85:80 - unnecessary_underscores
+   info - Unnecessary use of multiple underscores - lib\screens\alerts_feed_screen.dart:87:76 - unnecessary_underscores
+   info - Unnecessary use of multiple underscores - lib\screens\alerts_feed_screen.dart:87:80 - unnecessary_underscores
+   info - Unnecessary use of multiple underscores - lib\screens\alerts_feed_screen.dart:207:100 - unnecessary_underscores
+   info - Unnecessary use of multiple underscores - lib\screens\alerts_feed_screen.dart:207:104 - unnecessary_underscores
+   info - Parameter 'key' could be a super parameter - lib\screens\ambulance_dashboard.dart:27:9 - use_super_parameters
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\screens\ambulance_dashboard.dart:151:43 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\screens\ambulance_dashboard.dart:160:73 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\screens\ambulance_dashboard.dart:160:116 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\screens\ambulance_dashboard.dart:177:79 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\screens\ambulance_dashboard.dart:177:122 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\screens\ambulance_dashboard.dart:209:65 - deprecated_member_use
+   info - Unnecessary use of string interpolation - lib\screens\ambulance_dashboard.dart:219:28 - unnecessary_string_interpolations
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\screens\ambulance_dashboard.dart:242:58 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\screens\ambulance_dashboard.dart:281:66 - deprecated_member_use
+   info - Unnecessary use of multiple underscores - lib\screens\discover_screen.dart:31:28 - unnecessary_underscores
+   info - Unnecessary use of multiple underscores - lib\screens\discover_screen.dart:31:32 - unnecessary_underscores
+   info - Unnecessary use of multiple underscores - lib\screens\discover_screen.dart:39:28 - unnecessary_underscores
+   info - Unnecessary use of multiple underscores - lib\screens\discover_screen.dart:39:32 - unnecessary_underscores
+   info - Unnecessary use of multiple underscores - lib\screens\discover_screen.dart:47:28 - unnecessary_underscores
+   info - Unnecessary use of multiple underscores - lib\screens\discover_screen.dart:47:32 - unnecessary_underscores
+   info - Unnecessary use of multiple underscores - lib\screens\discover_screen.dart:114:41 - unnecessary_underscores
+   info - Unnecessary use of multiple underscores - lib\screens\home_map_screen.dart:156:28 - unnecessary_underscores
+   info - Unnecessary use of multiple underscores - lib\screens\home_map_screen.dart:156:32 - unnecessary_underscores
+   info - Unnecessary use of multiple underscores - lib\screens\home_map_screen.dart:164:28 - unnecessary_underscores
+   info - Unnecessary use of multiple underscores - lib\screens\home_map_screen.dart:164:32 - unnecessary_underscores
+   info - Unnecessary use of multiple underscores - lib\screens\home_map_screen.dart:172:28 - unnecessary_underscores
+   info - Unnecessary use of multiple underscores - lib\screens\home_map_screen.dart:172:32 - unnecessary_underscores
+   info - Parameter 'key' could be a super parameter - lib\screens\home_screen.dart:6:9 - use_super_parameters
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\screens\home_screen.dart:46:52 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\screens\home_screen.dart:112:60 - deprecated_member_use
+   info - Unnecessary use of multiple underscores - lib\screens\otp_verification_screen.dart:99:26 - unnecessary_underscores
+   info - Unnecessary use of multiple underscores - lib\screens\otp_verification_screen.dart:99:30 - unnecessary_underscores
+   info - Unnecessary use of multiple underscores - lib\screens\otp_verification_screen.dart:100:44 - unnecessary_underscores
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\screens\otp_verification_screen.dart:166:55 - deprecated_member_use
+   info - Unnecessary use of multiple underscores - lib\screens\phone_input_screen.dart:60:37 - unnecessary_underscores
+   info - Unnecessary use of multiple underscores - lib\screens\phone_input_screen.dart:62:44 - unnecessary_underscores
+   info - Parameter 'key' could be a super parameter - lib\screens\report_screen.dart:5:9 - use_super_parameters
+   info - 'value' is deprecated and shouldn't be used. Use initialValue instead. This will set the initial value for the form field. This feature was deprecated after v3.33.0-1.0.pre - lib\screens\report_screen.dart:113:17 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\screens\report_screen.dart:183:70 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\screens\report_screen.dart:184:58 - deprecated_member_use
+   info - Parameter 'key' could be a super parameter - lib\screens\result_screen.dart:10:9 - use_super_parameters
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\screens\result_screen.dart:116:56 - deprecated_member_use
+   info - Parameter 'key' could be a super parameter - lib\screens\role_screen.dart:6:9 - use_super_parameters
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\screens\role_screen.dart:93:34 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\screens\role_screen.dart:104:36 - deprecated_member_use
+   info - Parameter 'key' could be a super parameter - lib\widgets\hospital_card.dart:9:9 - use_super_parameters
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\widgets\hospital_card.dart:22:70 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\widgets\hospital_card.dart:25:55 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\widgets\hospital_card.dart:25:88 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\widgets\hospital_card.dart:65:64 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\widgets\hospital_card.dart:65:107 - deprecated_member_use
+   info - Parameter 'key' could be a super parameter - lib\widgets\loader.dart:6:9 - use_super_parameters
+
