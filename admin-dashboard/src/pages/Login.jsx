@@ -1,211 +1,170 @@
 import React, { useState } from 'react';
-import { Mail, Lock, ShieldCheck, ArrowRight, Eye, EyeOff, Smartphone, Hash, UserPlus } from 'lucide-react';
+import { 
+  ShieldCheck, 
+  ArrowRight, 
+  User, 
+  Lock, 
+  Map, 
+  BellRing, 
+  Activity, 
+  WifiOff, 
+  Zap 
+} from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 
 const Login = () => {
-  // Toggle between login and signup
-  const [isLogin, setIsLogin] = useState(true);
-
-  // Login state
-  const [email, setEmail] = useState('');
+  const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
-  
-  // New user state
-  const [mobileNumber, setMobileNumber] = useState('');
-  const [otp, setOtp] = useState('');
-
-  const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const navigate = useNavigate();
 
   const handleSubmit = (e) => {
     e.preventDefault();
     setIsLoading(true);
-    // Simulate auth for now (either login or signup)
+    // Simulate auth for now
     setTimeout(() => {
       setIsLoading(false);
       navigate('/');
     }, 1500);
   };
 
+  const features = [
+    { icon: Activity, title: 'Real-time Prediction', desc: 'Predicting disasters using multi-source and simulated data.' },
+    { icon: Map, title: 'Geo-tagged Reporting', desc: 'Community-driven incident mapping and situational awareness.' },
+    { icon: BellRing, title: 'Targeted Alerts', desc: 'Rapid notifications and warnings for high-risk zones.' },
+    { icon: WifiOff, title: 'Offline-Capable', desc: 'Resilient functionality even in low-connectivity scenarios.' }
+  ];
+
   return (
-    <div className="fixed inset-0 z-[100] flex min-h-screen items-center justify-center bg-[#f8fafc] p-6 selection:bg-brand-500 selection:text-white">
-      {/* Background Orbs */}
-      <div className="pointer-events-none absolute inset-0 overflow-hidden">
-        <div className="absolute -top-[10%] -left-[10%] h-[50%] w-[50%] rounded-full bg-brand-200/20 blur-[120px]" />
-        <div className="absolute -bottom-[10%] -right-[10%] h-[50%] w-[50%] rounded-full bg-brand-400/10 blur-[120px]" />
-      </div>
-
-      <div className="relative w-full max-w-md animate-slide-up flex flex-col items-center justify-center">
-        {/* Logo/Brand Section */}
-        <div className="mb-8 text-center w-full">
-          <div className="mx-auto mb-6 flex h-20 w-20 items-center justify-center rounded-3xl bg-brand-500 shadow-orange-glow">
-            {isLogin ? <ShieldCheck className="h-10 w-10 text-white" /> : <UserPlus className="h-10 w-10 text-white" />}
-          </div>
-          <h1 className="text-4xl font-extrabold tracking-tight text-surface-900">
-            {isLogin ? 'Welcome Back' : 'Create Account'}
-          </h1>
-          <p className="mt-2 text-surface-500 font-medium">
-            Admin Dashboard
-          </p>
+    <div className="flex min-h-screen w-full bg-white selection:bg-brand-500 selection:text-white">
+      
+      {/* LEFT PANEL: Login Form */}
+      <div className="relative flex w-full flex-col justify-center px-6 py-12 md:w-[40%] lg:w-[35%] lg:px-12 xl:px-16 bg-[#f8fafc]">
+        {/* Subtle Background Orbs just for the left side */}
+        <div className="pointer-events-none absolute inset-0 overflow-hidden">
+          <div className="absolute -top-[10%] -left-[10%] h-[50%] w-[50%] rounded-full bg-brand-200/20 blur-[120px]" />
+          <div className="absolute -bottom-[10%] -right-[10%] h-[50%] w-[50%] rounded-full bg-brand-400/10 blur-[120px]" />
         </div>
 
-        {/* Auth Card */}
-        <div className="w-full overflow-hidden rounded-[2.5rem] border border-surface-200 bg-white/80 p-10 shadow-soft-lg backdrop-blur-xl">
-          <form onSubmit={handleSubmit} className="space-y-6">
-            
-            {isLogin ? (
-              <>
-                <div className="space-y-2">
-                  <label className="text-sm font-semibold text-surface-700 ml-1">
-                    Email Address
-                  </label>
-                  <div className="relative group">
-                    <Mail className="absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-surface-400 transition-colors group-focus-within:text-brand-500" />
-                    <input
-                      type="email"
-                      required
-                      placeholder="name@example.com"
-                      className="input-field pl-12"
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                    />
-                  </div>
-                </div>
+        <div className="relative mx-auto w-full max-w-md animate-fade-in flex flex-col justify-center">
+          
+          {/* Header */}
+          <div className="mb-10 w-full">
+            <div className="mb-8 flex h-16 w-16 items-center justify-center rounded-2xl bg-brand-500 shadow-orange-glow">
+              <ShieldCheck className="h-8 w-8 text-white" />
+            </div>
+            <h1 className="text-4xl font-extrabold tracking-tight text-surface-900">
+              Welcome Back
+            </h1>
+            <p className="mt-2 text-surface-500 font-medium">
+              Sign in to ResQ<span className="text-brand-500 font-bold">Net</span> Admin Dashboard
+            </p>
+          </div>
 
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between ml-1">
-                    <label className="text-sm font-semibold text-surface-700">
-                      Password
-                    </label>
-                    <button 
-                      type="button" 
-                      className="text-xs font-bold text-brand-600 hover:text-brand-700 transition-colors"
-                    >
-                      Forgot password?
-                    </button>
-                  </div>
-                  <div className="relative group">
-                    <Lock className="absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-surface-400 transition-colors group-focus-within:text-brand-500" />
-                    <input
-                      type={showPassword ? "text" : "password"}
-                      required
-                      placeholder="Enter your password"
-                      className="input-field pl-12 pr-12"
-                      value={password}
-                      onChange={(e) => setPassword(e.target.value)}
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setShowPassword(!showPassword)}
-                      className="absolute right-4 top-1/2 -translate-y-1/2 text-surface-400 hover:text-surface-600 transition-colors"
-                    >
-                      {showPassword ? <EyeOff size={20} /> : <Eye size={20} />}
-                    </button>
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-3 ml-1">
-                  <input 
-                    type="checkbox" 
-                    id="remember" 
-                    className="h-5 w-5 rounded-lg border-surface-300 text-brand-500 focus:ring-brand-500/20 transition-all cursor-pointer"
+          {/* Auth Form directly on the background (no card border needed if the whole side is the container, but we can keep it inside a clean card) */}
+          <div className="w-full overflow-hidden rounded-[2rem] border border-surface-200 bg-white/80 p-10 shadow-soft backdrop-blur-xl">
+            <form onSubmit={handleSubmit} className="space-y-6">
+              
+              <div className="space-y-2">
+                <label className="text-sm font-semibold text-surface-700 ml-1">
+                  Username
+                </label>
+                <div className="relative group">
+                  <User className="absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-surface-400 transition-colors group-focus-within:text-brand-500" />
+                  <input
+                    type="text"
+                    required
+                    placeholder="Enter username"
+                    className="input-field pl-12"
+                    value={username}
+                    onChange={(e) => setUsername(e.target.value)}
                   />
-                  <label htmlFor="remember" className="text-sm font-medium text-surface-600 cursor-pointer select-none">
-                    Remember me for 30 days
-                  </label>
                 </div>
-              </>
-            ) : (
-              <>
-                <div className="space-y-2">
-                  <label className="text-sm font-semibold text-surface-700 ml-1">
-                    Mobile Number
-                  </label>
-                  <div className="relative group">
-                    <Smartphone className="absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-surface-400 transition-colors group-focus-within:text-brand-500" />
-                    <input
-                      type="tel"
-                      required
-                      pattern="[0-9]{10}"
-                      placeholder="10-digit mobile number"
-                      className="input-field pl-12"
-                      value={mobileNumber}
-                      onChange={(e) => setMobileNumber(e.target.value)}
-                    />
+              </div>
+
+              <div className="space-y-2">
+                <label className="text-sm font-semibold text-surface-700 ml-1">
+                  Password
+                </label>
+                <div className="relative group">
+                  <Lock className="absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-surface-400 transition-colors group-focus-within:text-brand-500" />
+                  <input
+                    type="password"
+                    required
+                    placeholder="Dummy password (e.g. 1234)"
+                    className="input-field pl-12 tracking-widest"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                  />
+                </div>
+              </div>
+
+              <button
+                type="submit"
+                disabled={isLoading}
+                className="btn-primary w-full h-14 text-lg font-bold group mt-4"
+              >
+                {isLoading ? (
+                  <div className="flex items-center gap-2">
+                    <div className="h-5 w-5 animate-spin rounded-full border-2 border-white/30 border-t-white" />
+                    <span>Signing in...</span>
                   </div>
-                </div>
-
-                <div className="space-y-2">
-                  <label className="text-sm font-semibold text-surface-700 ml-1">
-                    4-Digit OTP Code
-                  </label>
-                  <div className="relative group">
-                    <Hash className="absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-surface-400 transition-colors group-focus-within:text-brand-500" />
-                    <input
-                      type="text"
-                      required
-                      maxLength={4}
-                      pattern="[0-9]{4}"
-                      placeholder="Dummy code (e.g. 1234)"
-                      className="input-field pl-12 tracking-widest"
-                      value={otp}
-                      onChange={(e) => setOtp(e.target.value)}
-                    />
+                ) : (
+                  <div className="flex items-center gap-2">
+                    <span>Secure Sign In</span>
+                    <ArrowRight className="h-5 w-5 transition-transform group-hover:translate-x-1" />
                   </div>
-                </div>
-              </>
-            )}
+                )}
+              </button>
+            </form>
+          </div>
 
-            <button
-              type="submit"
-              disabled={isLoading}
-              className="btn-primary w-full h-14 text-lg font-bold group mt-2"
-            >
-              {isLoading ? (
-                <div className="flex items-center gap-2">
-                  <div className="h-5 w-5 animate-spin rounded-full border-2 border-white/30 border-t-white" />
-                  <span>{isLogin ? 'Signing in...' : 'Registering...'}</span>
-                </div>
-              ) : (
-                <div className="flex items-center gap-2">
-                  <span>{isLogin ? 'Sign In' : 'Sign Up'}</span>
-                  <ArrowRight className="h-5 w-5 transition-transform group-hover:translate-x-1" />
-                </div>
-              )}
-            </button>
-          </form>
+        </div>
+      </div>
 
-          <div className="mt-8 text-center pt-2 border-t border-surface-200/50">
-            {isLogin ? (
-              <p className="text-sm font-medium text-surface-500">
-                New to the platform?{' '}
-                <button 
-                  onClick={() => setIsLogin(false)}
-                  className="font-bold text-brand-600 hover:text-brand-700 transition-colors underline decoration-brand-600/30 underline-offset-4"
-                >
-                  Register Here
-                </button>
-              </p>
-            ) : (
-              <p className="text-sm font-medium text-surface-500">
-                Already have an account?{' '}
-                <button 
-                  onClick={() => setIsLogin(true)}
-                  className="font-bold text-brand-600 hover:text-brand-700 transition-colors underline decoration-brand-600/30 underline-offset-4"
-                >
-                  Login Here
-                </button>
-              </p>
-            )}
+      {/* RIGHT PANEL: Promotional Info */}
+      <div className="hidden md:flex flex-1 lg:w-[65%] bg-surface-900 border-l border-surface-800 relative overflow-hidden flex-col justify-center">
+        {/* Dynamic dark gradient background */}
+        <div className="absolute inset-0 bg-gradient-to-br from-surface-900 via-surface-800 to-surface-900 z-0"></div>
+        <div className="absolute top-0 right-0 w-[800px] h-[800px] bg-brand-500/10 rounded-full blur-[150px] -translate-y-1/2 translate-x-1/3 z-0"></div>
+        <div className="absolute bottom-0 left-0 w-[600px] h-[600px] bg-blue-500/10 rounded-full blur-[150px] translate-y-1/3 -translate-x-1/4 z-0"></div>
+        
+        {/* Content Wrapper */}
+        <div className="relative z-10 w-full max-w-3xl px-12 xl:px-20 animate-fade-in mx-auto">
+          <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-brand-500/10 border border-brand-500/20 text-brand-400 text-sm font-bold tracking-wide mb-6">
+            <Zap size={18} />
+            <span>Hyper-Local Disaster Resilience Network</span>
+          </div>
+          
+          <h2 className="text-4xl lg:text-5xl font-extrabold text-white leading-tight mb-6">
+            Community-driven <br />
+            <span className="text-transparent bg-clip-text bg-gradient-to-r from-brand-400 to-orange-300">
+              prediction and response
+            </span>
+          </h2>
+          
+          <p className="text-surface-300 text-lg lg:text-xl leading-relaxed mb-10 max-w-2xl">
+            Urban regions frequently face localized disasters. We bridge the gap with a platform designed for timely, geo-tagged reporting and integrated real-time hazard predictions—mitigating damage and accelerating action.
+          </p>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-8">
+            {features.map((item, idx) => (
+              <div key={idx} className="flex gap-4">
+                <div className="flex-shrink-0 flex items-center justify-center w-12 h-12 rounded-2xl bg-surface-800 border border-surface-700 text-brand-400">
+                  <item.icon size={24} />
+                </div>
+                <div>
+                  <h3 className="text-white text-lg font-bold mb-1">{item.title}</h3>
+                  <p className="text-surface-400 text-sm lg:text-base leading-snug">
+                    {item.desc}
+                  </p>
+                </div>
+              </div>
+            ))}
           </div>
         </div>
-
-        {/* Footer info */}
-        <p className="mt-8 text-center text-xs font-semibold text-surface-400 uppercase tracking-widest">
-          Sovereign Security Protocol • V 2.4.0
-        </p>
       </div>
+
     </div>
   );
 };
