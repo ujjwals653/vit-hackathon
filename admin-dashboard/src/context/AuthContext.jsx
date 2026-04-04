@@ -32,8 +32,14 @@ export const AuthProvider = ({ children }) => {
     };
   }, []);
 
-  const signUp = (email, password) => {
-    return supabase.auth.signUp({ email, password });
+  const signUp = (email, password, metadata = {}) => {
+    return supabase.auth.signUp({ 
+      email, 
+      password,
+      options: {
+        data: metadata
+      }
+    });
   };
 
   const signInWithPassword = (email, password) => {

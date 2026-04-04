@@ -1,10 +1,12 @@
 import React, { useState, useEffect } from 'react';
-import { Activity, Clock, ShieldCheck, PlayCircle } from 'lucide-react';
+import { Activity, Clock, ShieldCheck, PlayCircle, User } from 'lucide-react';
 import { useDemo } from '../../context/DemoContext';
+import { useAuth } from '../../context/AuthContext';
 
 export default function TopStatusBar() {
   const [time, setTime] = useState(new Date());
   const { isDemoMode, setIsDemoMode } = useDemo();
+  const { user } = useAuth();
 
   useEffect(() => {
     const timer = setInterval(() => setTime(new Date()), 1000);
@@ -32,6 +34,16 @@ export default function TopStatusBar() {
       </div>
       
       <div className="flex items-center gap-4">
+        {/* User Identity Display */}
+        {user && (
+          <div className="flex items-center gap-2 px-3 py-1 bg-surface-100 rounded-full border border-surface-200">
+            <User size={14} className="text-surface-500" />
+            <span className="text-xs font-bold text-surface-700">
+              {user.user_metadata?.full_name || user.email?.split('@')[0] || 'Operator'}
+            </span>
+          </div>
+        )}
+
         {/* Demo Mode Toggle */}
         <div className="flex items-center gap-2 px-3 py-1 bg-surface-100 rounded-full border border-surface-200">
           <PlayCircle size={14} className={isDemoMode ? "text-brand-500" : "text-surface-400"} />

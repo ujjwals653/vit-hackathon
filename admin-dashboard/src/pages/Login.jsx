@@ -15,6 +15,8 @@ import { useAuth } from '../context/AuthContext';
 const Login = () => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [fullName, setFullName] = useState('');
+  const [phone, setPhone] = useState('');
   const [isSignUp, setIsSignUp] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
@@ -28,7 +30,11 @@ const Login = () => {
     setSuccessMsg('');
     try {
       if (isSignUp) {
-        const { data, error } = await signUp(email, password);
+        const metadata = {};
+        if (fullName.trim()) metadata.full_name = fullName.trim();
+        if (phone.trim()) metadata.phone = phone.trim();
+
+        const { data, error } = await signUp(email, password, metadata);
         if (error) throw error;
         // Supabase often requires email verify if session is null
         if (!data.session) {
@@ -95,6 +101,25 @@ const Login = () => {
           <div className="w-full overflow-hidden rounded-[2rem] border border-surface-200 bg-white/80 p-10 shadow-soft backdrop-blur-xl">
             <form onSubmit={handleSubmit} className="space-y-6">
               
+              {isSignUp && (
+                <div className="space-y-2 animate-fade-in">
+                  <label className="text-sm font-semibold text-surface-700 ml-1">
+                    Display Name
+                  </label>
+                  <div className="relative group">
+                    <User className="absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-surface-400 transition-colors group-focus-within:text-brand-500" />
+                    <input
+                      type="text"
+                      required={isSignUp}
+                      placeholder="John Doe"
+                      className="input-field pl-12"
+                      value={fullName}
+                      onChange={(e) => setFullName(e.target.value)}
+                    />
+                  </div>
+                </div>
+              )}
+
               <div className="space-y-2">
                 <label className="text-sm font-semibold text-surface-700 ml-1">
                   Email
@@ -121,13 +146,30 @@ const Login = () => {
                   <input
                     type="password"
                     required
-                    placeholder="Dummy password (e.g. 1234)"
+                    placeholder="Enter password"
                     className="input-field pl-12 tracking-widest"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                   />
                 </div>
               </div>
+
+              {isSignUp && (
+                <div className="space-y-2 animate-fade-in">
+                  <label className="text-sm font-semibold text-surface-700 ml-1">
+                    Phone Number <span className="text-surface-400 font-normal">(Optional)</span>
+                  </label>
+                  <div className="relative group">
+                    <input
+                      type="tel"
+                      placeholder="+1 (555) 000-0000"
+                      className="input-field"
+                      value={phone}
+                      onChange={(e) => setPhone(e.target.value)}
+                    />
+                  </div>
+                </div>
+              )}
 
               <button
                 type="submit"
@@ -152,7 +194,13 @@ const Login = () => {
               {isSignUp ? 'Already have an account?' : "Don't have an account?"}{' '}
               <button 
                 type="button" 
-                onClick={() => { setIsSignUp(!isSignUp); setErrorMsg(''); setSuccessMsg(''); }}
+                onClick={() => { 
+                  setIsSignUp(!isSignUp); 
+                  setErrorMsg(''); 
+                  setSuccessMsg('');
+                  setFullName('');
+                  setPhone('');
+                }}
                 className="font-bold text-brand-600 hover:text-brand-700 transition"
               >
                 {isSignUp ? 'Sign In' : 'Sign Up'}
