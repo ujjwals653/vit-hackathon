@@ -1,6 +1,10 @@
 import 'dart:math';
+import 'dart:typed_data';
 import 'dart:ui';
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import '../services/community_report_service.dart';
 
 class ReportIncidentSheet extends StatefulWidget {
   const ReportIncidentSheet({super.key});
@@ -16,8 +20,20 @@ class _ReportIncidentSheetState extends State<ReportIncidentSheet> {
   static const Color _lightGrey = Color(0xFFE2E8F0);
   static const Color _lightOrange = Color(0xFFFFF7ED);
   static const Color _green = Color(0xFF22C55E);
+  static const Color _red = Color(0xFFBE123C);
+
+  static const String _address = 'Andheri East, Mumbai';
+  static const double _lat = 19.1136;
+  static const double _lng = 72.8697;
 
   String? _selectedType;
+  final _detailsController = TextEditingController();
+
+  XFile? _pickedFile;
+  Uint8List? _pickedBytes;
+  bool _uploadingPhoto = false;
+  String? _uploadedPhotoUrl;
+  bool _submitting = false;
 
   final List<Map<String, dynamic>> _incidentTypes = [
     {'label': 'Flood', 'icon': Icons.water},
@@ -30,45 +46,183 @@ class _ReportIncidentSheetState extends State<ReportIncidentSheet> {
     {'label': 'Other', 'icon': Icons.more_horiz},
   ];
 
+  /// Matches admin-dashboard `reports` / Kanban filters.
+  static const Map<String, String> _typeToDb = {
+    'Flood': 'flood',
+    'Fire': 'fire',
+    'Heatwave': 'heatwave',
+    'Road Block': 'infrastructure',
+    'Building Collapse': 'infrastructure',
+    'Power Outage': 'infrastructure',
+    'Landslide': 'flood',
+    'Other': 'other',
+  };
+
+  @override
+  void dispose() {
+    _detailsController.dispose();
+    super.dispose();
+  }
+
   void _showPhotoOptions() {
     showModalBottomSheet(
       context: context,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
       ),
-      builder: (context) => SafeArea(
+      builder: (ctx) => SafeArea(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             ListTile(
               leading: const Icon(Icons.camera_alt, color: _navy),
               title: const Text('Camera', style: TextStyle(color: _navy)),
-              onTap: () => Navigator.pop(context),
+              onTap: () {
+                Navigator.pop(ctx);
+                _pickImage(ImageSource.camera);
+              },
             ),
             ListTile(
               leading: const Icon(Icons.photo_library, color: _navy),
               title: const Text('Gallery', style: TextStyle(color: _navy)),
-              onTap: () => Navigator.pop(context),
+              onTap: () {
+                Navigator.pop(ctx);
+                _pickImage(ImageSource.gallery);
+              },
             ),
+            if (_pickedFile != null)
+              ListTile(
+                leading: const Icon(Icons.delete_outline, color: _red),
+                title: const Text('Remove photo', style: TextStyle(color: _red)),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  setState(() {
+                    _pickedFile = null;
+                    _pickedBytes = null;
+                    _uploadedPhotoUrl = null;
+                  });
+                },
+              ),
           ],
         ),
       ),
     );
   }
 
-  void _submitReport() {
-    Navigator.pop(context); // Close the sheet
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: const Text(
-          'Report submitted successfully',
-          style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+  Future<void> _pickImage(ImageSource source) async {
+    final picker = ImagePicker();
+    final file = await picker.pickImage(source: source, imageQuality: 75, maxWidth: 1280);
+    if (file == null) return;
+
+    final bytes = await file.readAsBytes();
+    setState(() {
+      _pickedFile = file;
+      _pickedBytes = bytes;
+      _uploadedPhotoUrl = null;
+      _uploadingPhoto = true;
+    });
+
+    try {
+      final url = await CommunityReportService.uploadPhoto(file);
+      if (!mounted) return;
+      if (url == null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: const Text('Photo upload skipped (check Storage buckets). Submit without photo.'),
+            backgroundColor: _grey,
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+        setState(() {
+          _pickedFile = null;
+          _pickedBytes = null;
+        });
+      } else {
+        setState(() => _uploadedPhotoUrl = url);
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Upload failed: $e'), backgroundColor: _red),
+        );
+        setState(() {
+          _pickedFile = null;
+          _pickedBytes = null;
+        });
+      }
+    } finally {
+      if (mounted) setState(() => _uploadingPhoto = false);
+    }
+  }
+
+  String _friendlyDbError(PostgrestException e) =>
+      CommunityReportService.friendlyReportsError(e);
+
+  Future<void> _submitReport() async {
+    if (_selectedType == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Choose an incident type'),
+          backgroundColor: _red,
+          behavior: SnackBarBehavior.floating,
         ),
-        backgroundColor: _green,
-        behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-      ),
-    );
+      );
+      return;
+    }
+
+    if (_uploadingPhoto) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Wait for photo upload to finish')),
+      );
+      return;
+    }
+
+    setState(() => _submitting = true);
+
+    final label = _selectedType!;
+    final incidentType = _typeToDb[label] ?? 'other';
+    final extra = _detailsController.text.trim();
+    final description = extra.isNotEmpty ? '$label: $extra' : 'Community report: $label at $_address';
+
+    try {
+      await CommunityReportService.insertReport(
+        incidentType: incidentType,
+        description: description,
+        severity: 'moderate',
+        lat: _lat,
+        lng: _lng,
+        address: _address,
+        photoUrl: _uploadedPhotoUrl,
+      );
+
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Report sent to ResQNet'),
+          backgroundColor: _green,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+      Navigator.pop(context, true);
+    } on PostgrestException catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(_friendlyDbError(e)),
+            backgroundColor: _red,
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Submit failed: $e'), backgroundColor: _red),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _submitting = false);
+    }
   }
 
   Widget _buildSectionLabel(String text) {
@@ -88,36 +242,42 @@ class _ReportIncidentSheetState extends State<ReportIncidentSheet> {
 
   @override
   Widget build(BuildContext context) {
-    return DraggableScrollableSheet(
-      initialChildSize: 0.6,
-      minChildSize: 0.4,
-      maxChildSize: 0.95,
-      expand: false,
-      builder: (context, scrollController) {
-        return Container(
-          decoration: const BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-          ),
-          child: Column(
-            children: [
-              // Drag handle
-              Container(
-                margin: const EdgeInsets.only(top: 12, bottom: 16),
-                height: 4,
-                width: 40,
-                decoration: BoxDecoration(
-                  color: _lightGrey,
-                  borderRadius: BorderRadius.circular(2),
-                ),
+    final mq = MediaQuery.of(context);
+    // isScrollControlled bottom sheets need a bounded height or the action bar can
+    // end up with zero size / off-screen (submit appears "dead").
+    final sheetHeight = mq.size.height * 0.92;
+
+    return Padding(
+      padding: EdgeInsets.only(bottom: mq.viewInsets.bottom),
+      child: SizedBox(
+        height: sheetHeight,
+        child: DraggableScrollableSheet(
+          initialChildSize: 0.65,
+          minChildSize: 0.45,
+          maxChildSize: 1.0,
+          expand: false,
+          builder: (context, scrollController) {
+            return Container(
+              decoration: const BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
               ),
-              
-              Expanded(
-                child: ListView(
-                  controller: scrollController,
-                  padding: const EdgeInsets.symmetric(horizontal: 24),
-                  children: [
-                    // Title row
+              child: Column(
+                children: [
+                  Container(
+                    margin: const EdgeInsets.only(top: 12, bottom: 16),
+                    height: 4,
+                    width: 40,
+                    decoration: BoxDecoration(
+                      color: _lightGrey,
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+                  Expanded(
+                    child: ListView(
+                      controller: scrollController,
+                      padding: const EdgeInsets.symmetric(horizontal: 24),
+                      children: [
                     const Text(
                       'Report Incident',
                       style: TextStyle(
@@ -128,12 +288,10 @@ class _ReportIncidentSheetState extends State<ReportIncidentSheet> {
                     ),
                     const SizedBox(height: 4),
                     const Text(
-                      'Takes under 30 seconds',
+                      'Synced to admin Community reports',
                       style: TextStyle(color: _grey, fontSize: 13),
                     ),
                     const SizedBox(height: 24),
-
-                    // Section 1 — INCIDENT TYPE
                     _buildSectionLabel('INCIDENT TYPE'),
                     GridView.builder(
                       physics: const NeverScrollableScrollPhysics(),
@@ -147,14 +305,12 @@ class _ReportIncidentSheetState extends State<ReportIncidentSheet> {
                       itemCount: _incidentTypes.length,
                       itemBuilder: (context, index) {
                         final type = _incidentTypes[index];
-                        final isSelected = _selectedType == type['label'];
-                        
+                        final label = type['label'] as String;
+                        final isSelected = _selectedType == label;
+
                         return GestureDetector(
-                          onTap: () {
-                            setState(() {
-                              _selectedType = type['label'];
-                            });
-                          },
+                          behavior: HitTestBehavior.opaque,
+                          onTap: () => setState(() => _selectedType = label),
                           child: AnimatedContainer(
                             duration: const Duration(milliseconds: 200),
                             decoration: BoxDecoration(
@@ -175,7 +331,7 @@ class _ReportIncidentSheetState extends State<ReportIncidentSheet> {
                                 ),
                                 const SizedBox(height: 8),
                                 Text(
-                                  type['label'] as String,
+                                  label,
                                   textAlign: TextAlign.center,
                                   style: const TextStyle(
                                     color: _navy,
@@ -190,32 +346,49 @@ class _ReportIncidentSheetState extends State<ReportIncidentSheet> {
                       },
                     ),
                     const SizedBox(height: 24),
-
-                    // Section 2 — PHOTO
                     _buildSectionLabel('PHOTO (OPTIONAL)'),
                     GestureDetector(
-                      onTap: _showPhotoOptions,
+                      onTap: _uploadingPhoto ? null : _showPhotoOptions,
                       child: CustomPaint(
                         painter: _DashedBorderPainter(color: _grey),
                         child: Container(
-                          height: 90,
+                          height: _pickedBytes != null ? 140 : 90,
                           alignment: Alignment.center,
-                          child: const Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Icon(Icons.camera_alt, color: _orange),
-                              SizedBox(height: 8),
-                              Text('Tap to add photo', style: TextStyle(color: _grey)),
-                            ],
-                          ),
+                          child: _uploadingPhoto
+                              ? const Padding(
+                                  padding: EdgeInsets.all(16),
+                                  child: CircularProgressIndicator(color: _orange, strokeWidth: 2),
+                                )
+                              : _pickedBytes != null
+                                  ? ClipRRect(
+                                      borderRadius: BorderRadius.circular(12),
+                                      child: Image.memory(
+                                        _pickedBytes!,
+                                        height: 120,
+                                        width: double.infinity,
+                                        fit: BoxFit.cover,
+                                      ),
+                                    )
+                                  : const Column(
+                                      mainAxisAlignment: MainAxisAlignment.center,
+                                      children: [
+                                        Icon(Icons.camera_alt, color: _orange),
+                                        SizedBox(height: 8),
+                                        Text('Tap to add photo', style: TextStyle(color: _grey)),
+                                      ],
+                                    ),
                         ),
                       ),
                     ),
+                    if (_uploadedPhotoUrl != null)
+                      const Padding(
+                        padding: EdgeInsets.only(top: 8),
+                        child: Text('Photo uploaded ✓', style: TextStyle(color: _green, fontSize: 12, fontWeight: FontWeight.w600)),
+                      ),
                     const SizedBox(height: 24),
-
-                    // Section 3 — DESCRIPTION
                     _buildSectionLabel('ADDITIONAL DETAILS (OPTIONAL)'),
                     TextField(
+                      controller: _detailsController,
                       maxLines: 3,
                       style: const TextStyle(color: _navy),
                       decoration: InputDecoration(
@@ -235,8 +408,6 @@ class _ReportIncidentSheetState extends State<ReportIncidentSheet> {
                       ),
                     ),
                     const SizedBox(height: 24),
-
-                    // Section 4 — LOCATION
                     _buildSectionLabel('LOCATION'),
                     Container(
                       height: 50,
@@ -245,17 +416,18 @@ class _ReportIncidentSheetState extends State<ReportIncidentSheet> {
                         color: const Color(0xFFF1F5F9),
                         borderRadius: BorderRadius.circular(12),
                       ),
-                      child: const Row(
+                      child: Row(
                         children: [
-                          Icon(Icons.location_on, color: _orange, size: 20),
-                          SizedBox(width: 8),
-                          Text(
-                            'Andheri East, Mumbai',
-                            style: TextStyle(color: _navy, fontWeight: FontWeight.w600),
+                          const Icon(Icons.location_on, color: _orange, size: 20),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              _address,
+                              style: const TextStyle(color: _navy, fontWeight: FontWeight.w600),
+                            ),
                           ),
-                          Spacer(),
-                          Text(
-                            'Auto-detected',
+                          const Text(
+                            'Reference',
                             style: TextStyle(
                               color: _green,
                               fontSize: 11,
@@ -273,42 +445,59 @@ class _ReportIncidentSheetState extends State<ReportIncidentSheet> {
                         borderRadius: BorderRadius.circular(10),
                       ),
                       alignment: Alignment.center,
-                      child: const Icon(Icons.location_pin, color: Colors.white, size: 32),
+                      child: const Icon(Icons.map_outlined, color: Colors.white, size: 32),
                     ),
-                    
                     const SizedBox(height: 32),
-                  ],
-                ),
-              ),
-              
-              // Submit Button
-              Padding(
-                padding: const EdgeInsets.all(16),
-                child: SizedBox(
-                  width: double.infinity,
-                  height: 54,
-                  child: ElevatedButton.icon(
-                    onPressed: _submitReport,
-                    icon: const Icon(Icons.send, size: 20),
-                    label: const Text(
-                      'Submit Report',
-                      style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+                      ],
                     ),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: _orange,
-                      foregroundColor: Colors.white,
-                      elevation: 0,
-                      shape: RoundedRectangleBorder(
+                  ),
+                  SafeArea(
+                    top: false,
+                    minimum: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                    child: SizedBox(
+                      width: double.infinity,
+                      height: 54,
+                      child: Material(
+                        color: _orange,
                         borderRadius: BorderRadius.circular(16),
+                        elevation: 2,
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(16),
+                          onTap: (_submitting || _uploadingPhoto) ? null : () => _submitReport(),
+                          child: Center(
+                            child: _submitting
+                                ? const SizedBox(
+                                    width: 22,
+                                    height: 22,
+                                    child: CircularProgressIndicator(
+                                        strokeWidth: 2.5, color: Colors.white),
+                                  )
+                                : const Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Icon(Icons.send, size: 20, color: Colors.white),
+                                      SizedBox(width: 10),
+                                      Text(
+                                        'Submit Report',
+                                        style: TextStyle(
+                                          fontSize: 16,
+                                          fontWeight: FontWeight.w700,
+                                          color: Colors.white,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                          ),
+                        ),
                       ),
                     ),
                   ),
-                ),
+                ],
               ),
-            ],
-          ),
-        );
-      },
+            );
+          },
+        ),
+      ),
     );
   }
 }
@@ -334,15 +523,15 @@ class _DashedBorderPainter extends CustomPainter {
     const dashWidth = 6.0;
     const dashSpace = 4.0;
     var distance = 0.0;
-    
-    for (PathMetric pathMetric in path.computeMetrics()) {
+
+    for (final PathMetric pathMetric in path.computeMetrics()) {
       while (distance < pathMetric.length) {
         final length = min(dashWidth, pathMetric.length - distance);
         final extractPath = pathMetric.extractPath(distance, distance + length);
         canvas.drawPath(extractPath, paint);
         distance += dashWidth + dashSpace;
       }
-      distance = 0.0; 
+      distance = 0.0;
     }
   }
 

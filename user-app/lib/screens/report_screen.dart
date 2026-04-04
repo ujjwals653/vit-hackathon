@@ -162,7 +162,10 @@ class _ReportScreenState extends State<ReportScreen> {
   }
 
   Future<void> _submitReport() async {
-    if (!(_formKey.currentState?.validate() ?? false)) return;
+    if (!(_formKey.currentState?.validate() ?? false)) {
+      _showError('Choose an incident type and enter the location.');
+      return;
+    }
 
     if (_uploadingPhoto) {
       _showError('Please wait for the photo to finish uploading.');
@@ -202,16 +205,8 @@ class _ReportScreenState extends State<ReportScreen> {
     }
   }
 
-  String _friendlyDbError(PostgrestException e) {
-    final msg = e.message.toLowerCase();
-    if (msg.contains('relation') && msg.contains('does not exist')) {
-      return 'Database table "reports" is missing. Run supabase/reports.sql in your Supabase project.';
-    }
-    if (msg.contains('row-level security') || msg.contains('rls')) {
-      return 'Permission denied (RLS). Allow insert on reports for anon in Supabase.';
-    }
-    return e.message;
-  }
+  String _friendlyDbError(PostgrestException e) =>
+      CommunityReportService.friendlyReportsError(e);
 
   void _showSuccess() {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(

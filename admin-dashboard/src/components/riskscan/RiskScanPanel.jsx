@@ -390,11 +390,7 @@ export default function RiskScanPanel() {
                 <div>
                   <p>{error}</p>
                   <p className="mt-1 text-xs font-semibold text-red-700">
-                    Dev: set <code className="rounded bg-red-100 px-1">ANTHROPIC_API_KEY</code> in{' '}
-                    <code className="rounded bg-red-100 px-1">.env</code> and use{' '}
-                    <code className="rounded bg-red-100 px-1">npm run dev</code> (Vite proxy). For
-                    production, set <code className="rounded bg-red-100 px-1">VITE_RISKSCAN_API_URL</code>{' '}
-                    to your serverless endpoint.
+                    Dev: verify your FastAPI backend is running on port 8000 and <code className="rounded bg-red-100 px-1">GEMINI_API_KEY</code> is set in the backend <code className="rounded bg-red-100 px-1">.env</code>.
                   </p>
                   <button
                     type="button"

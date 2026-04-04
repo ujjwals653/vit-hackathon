@@ -16,16 +16,33 @@ export default function Dashboard() {
   const [hospitals, setHospitals] = useState(initialHospitals);
   const [isSyncing, setIsSyncing] = useState(true);
   const [mockIncidents] = useState(generateMockIncidents(12));
+  const [verifiedReports, setVerifiedReports] = useState([]);
   const [reportModalOpen, setReportModalOpen] = useState(false);
   const [pickedLocation, setPickedLocation] = useState(null);
   const [mapPickMode, setMapPickMode] = useState(false);
 
   const clearPickedLocation = useCallback(() => setPickedLocation(null), []);
 
-  // Initial load simulation
+  // Initial load simulation & Verified Reports fetch
   useEffect(() => {
     const timer = setTimeout(() => setIsSyncing(false), 1200);
     return () => clearTimeout(timer);
+  }, []);
+
+  useEffect(() => {
+    const fetchVerified = async () => {
+      const { data } = await supabase.from('reports').select('*').eq('status', 'verified');
+      if (data) setVerifiedReports(data);
+    };
+    fetchVerified();
+
+    const ch = supabase.channel('dashboard-verified-reports')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'reports' }, () => {
+        void fetchVerified();
+      })
+      .subscribe();
+
+    return () => { supabase.removeChannel(ch); };
   }, []);
   
   const emergencyReady = getAvailableEmergencyHospitals(hospitals);
@@ -165,7 +182,7 @@ export default function Dashboard() {
         <div className="grid grid-cols-1 gap-6 xl:grid-cols-3 h-[420px]">
           <div className="relative h-full min-h-[320px] xl:col-span-2">
             <CityMap
-              incidents={mockIncidents}
+              incidents={[...mockIncidents, ...verifiedReports]}
               pickMode={mapPickMode}
               onPickLocation={(lat, lng) => {
                 setPickedLocation({ lat, lng });

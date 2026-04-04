@@ -12,6 +12,18 @@ export const generateMockIncidents = () => {
   }));
 };
 
+export const generateRiskHistory = (points = 35) => {
+  const levels = ['low', 'moderate', 'high', 'critical'];
+  const thresholds = { low: [0, 3], moderate: [3, 6], high: [6, 8], critical: [8, 10] };
+  let score = 4;
+  return Array.from({ length: points }).map((_, i) => {
+    score = Math.max(0, Math.min(10, score + (Math.random() - 0.45) * 1.5));
+    const rounded = Math.round(score * 10) / 10;
+    const level = rounded < 3 ? 'low' : rounded < 6 ? 'moderate' : rounded < 8 ? 'high' : 'critical';
+    return { time: `${i + 1}m`, score: rounded, level };
+  });
+};
+
 export const generateMockSparkline = (points = 10) => {
   let value = 50;
   return Array.from({ length: points }).map((_, i) => {

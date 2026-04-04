@@ -58,35 +58,14 @@ export function normalizeRiskResult(raw) {
   };
 }
 
-function apiUrl() {
-  const custom = import.meta.env.VITE_RISKSCAN_API_URL;
-  if (custom) return `${custom.replace(/\/$/, '')}/v1/messages`;
-  return '/api/anthropic/v1/messages';
-}
+import { fetchApi } from './api';
 
 export async function runRiskScanPrediction(sensorReadings) {
-  const model = import.meta.env.VITE_ANTHROPIC_MODEL || DEFAULT_MODEL;
-  const prompt = buildPrompt(sensorReadings);
-
-  const res = await fetch(apiUrl(), {
+  const data = await fetchApi('/risk/predict', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      model,
-      max_tokens: 1500,
-      messages: [{ role: 'user', content: prompt }],
-    }),
+    body: JSON.stringify({ sensors: sensorReadings, demo: false }),
   });
-
-  if (!res.ok) {
-    const errText = await res.text().catch(() => res.statusText);
-    throw new Error(errText || `HTTP ${res.status}`);
-  }
-
-  const data = await res.json();
-  const text = data.content?.find((b) => b.type === 'text')?.text ?? data.content?.[0]?.text ?? '';
-  const parsed = parseClaudeJsonBlock(text);
-  return normalizeRiskResult(parsed);
+  return normalizeRiskResult(data.result);
 }
 
 export function buildDemoRiskResult(sensorReadings) {

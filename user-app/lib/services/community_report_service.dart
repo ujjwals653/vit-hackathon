@@ -38,7 +38,7 @@ class CommunityReportService {
               path,
               bytes,
               fileOptions: FileOptions(contentType: contentType, upsert: true),
-            );
+            ).timeout(const Duration(seconds: 45));
         return _client.storage.from(bucket).getPublicUrl(path);
       } catch (_) {
         continue;
@@ -47,7 +47,9 @@ class CommunityReportService {
     return null;
   }
 
-  static Future<Map<String, dynamic>> insertReport({
+  /// Inserts one row. No `.select().single()` — avoids failures when RLS allows
+  /// insert but not returning rows to anon clients.
+  static Future<void> insertReport({
     required String incidentType,
     required String description,
     required String severity,
@@ -71,7 +73,20 @@ class CommunityReportService {
       row['photo_url'] = photoUrl;
     }
 
-    final res = await _client.from('reports').insert(row).select('id').single();
-    return Map<String, dynamic>.from(res);
+    await _client.from('reports').insert(row).timeout(const Duration(seconds: 30));
+  }
+
+  /// Maps PostgREST / Postgres errors to short UI copy (e.g. missing `reports` table).
+  static String friendlyReportsError(PostgrestException e) {
+    final msg = e.message.toLowerCase();
+    if (e.code == 'PGRST205' ||
+        msg.contains('could not find the table') ||
+        (msg.contains('relation') && msg.contains('does not exist'))) {
+      return 'Reports table missing in Supabase. SQL Editor → run admin-dashboard/supabase/reports.sql, then retry.';
+    }
+    if (msg.contains('row-level security') || msg.contains('rls')) {
+      return 'Permission denied — allow INSERT on public.reports for role anon (see reports.sql policies).';
+    }
+    return e.message;
   }
 }

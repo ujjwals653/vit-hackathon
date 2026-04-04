@@ -116,13 +116,14 @@ export default function CityMap({
     markersRef.current = [];
 
     incidents.forEach((incident) => {
-      const lat = incident.latitude ?? incident.location?.coordinates?.[1];
-      const lng = incident.longitude ?? incident.location?.coordinates?.[0];
+      const lat = incident.lat ?? incident.latitude ?? incident.location?.coordinates?.[1];
+      const lng = incident.lng ?? incident.longitude ?? incident.location?.coordinates?.[0];
       if (lat == null || lng == null) return;
 
+      const typeRaw = incident.incident_type ?? incident.type ?? 'other';
       const icon = L.divIcon({
         className: '',
-        html: `<div style="font-size:22px;filter:drop-shadow(0 2px 4px rgba(0,0,0,0.3))">${getIncidentIcon(incident.type)}</div>`,
+        html: `<div style="font-size:22px;filter:drop-shadow(0 2px 4px rgba(0,0,0,0.3))">${getIncidentIcon(typeRaw)}</div>`,
         iconSize: [32, 32],
         iconAnchor: [16, 16],
       });
@@ -131,7 +132,7 @@ export default function CityMap({
         .addTo(mapInstanceRef.current)
         .bindPopup(
           `<div style="font-family:sans-serif;padding:4px">
-            <b style="font-size:13px;text-transform:capitalize">${incident.type?.replace('_', ' ')}</b><br/>
+            <b style="font-size:13px;text-transform:capitalize">${typeRaw.replace('_', ' ')}</b><br/>
             <span style="font-size:11px;color:#555">${incident.description}</span><br/>
             <span style="font-size:11px;color:#999;margin-top:2px;display:block">${new Date(incident.created_at).toLocaleTimeString()}</span>
           </div>`
