@@ -1,8 +1,10 @@
 import React, { useState, useEffect } from 'react';
-import { Activity, Clock, ShieldCheck } from 'lucide-react';
+import { Activity, Clock, ShieldCheck, PlayCircle } from 'lucide-react';
+import { useDemo } from '../../context/DemoContext';
 
 export default function TopStatusBar() {
   const [time, setTime] = useState(new Date());
+  const { isDemoMode, setIsDemoMode } = useDemo();
 
   useEffect(() => {
     const timer = setInterval(() => setTime(new Date()), 1000);
@@ -29,11 +31,27 @@ export default function TopStatusBar() {
         </div>
       </div>
       
-      <div className="flex items-center gap-2 text-surface-400">
-        <Clock size={14} />
-        <span className="text-xs font-bold font-mono tracking-tight text-surface-500">
-          Sync: {time.toLocaleTimeString([], { hour12: false, hour: '2-digit', minute:'2-digit', second:'2-digit' })}
-        </span>
+      <div className="flex items-center gap-4">
+        {/* Demo Mode Toggle */}
+        <div className="flex items-center gap-2 px-3 py-1 bg-surface-100 rounded-full border border-surface-200">
+          <PlayCircle size={14} className={isDemoMode ? "text-brand-500" : "text-surface-400"} />
+          <span className="text-xs font-bold text-surface-600">Demo Mode</span>
+          <button 
+            onClick={() => setIsDemoMode(!isDemoMode)}
+            className={`relative inline-flex h-4 w-7 items-center rounded-full transition-colors ${isDemoMode ? 'bg-brand-500' : 'bg-surface-300'}`}
+          >
+            <span className={`inline-block h-3 w-3 transform rounded-full bg-white transition-transform ${isDemoMode ? 'translate-x-3.5' : 'translate-x-0.5'}`} />
+          </button>
+        </div>
+
+        <div className="flex flex-col items-end text-surface-400">
+          <div className="flex items-center gap-2">
+            <Clock size={12} />
+            <span className="text-xs font-bold font-mono tracking-tight text-surface-500">
+              {time.toLocaleTimeString([], { hour12: false, hour: '2-digit', minute:'2-digit', second:'2-digit' })}
+            </span>
+          </div>
+        </div>
       </div>
     </div>
   );

@@ -155,15 +155,11 @@ export default function IncidentReportModal({
     const lng = pickedLocation?.lng ?? gpsCoords?.lng ?? null;
     const row = {
       user_id: userId,
-      incident_type: incidentType,
+      type: incidentType,
       description: description.trim(),
-      severity,
-      lat,
-      lng,
-      address: address.trim() || null,
+      location: lat != null && lng != null ? `POINT(${lng} ${lat})` : null,
       photo_url,
       status: 'pending',
-      verified: false,
     };
 
     if (!navigator.onLine) {
@@ -176,7 +172,7 @@ export default function IncidentReportModal({
       return;
     }
 
-    const { data, error: insErr } = await supabase.from('reports').insert(row).select('id').single();
+    const { data, error: insErr } = await supabase.from('incidents').insert(row).select('id').single();
     setSubmitting(false);
     if (insErr) {
       enqueueReport(row);

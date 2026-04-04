@@ -26,7 +26,7 @@ CREATE TABLE IF NOT EXISTS public.zones (
 -- 3. incidents
 CREATE TABLE IF NOT EXISTS public.incidents (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  user_id UUID REFERENCES public.profiles(id) NOT NULL,
+  user_id UUID NOT NULL, -- Disabled FK for hackathon
   zone_id UUID REFERENCES public.zones(id),
   type TEXT NOT NULL,
   description TEXT,
@@ -102,8 +102,8 @@ ALTER TABLE public.alert_reads ENABLE ROW LEVEL SECURITY;
 CREATE POLICY "public read" ON incidents FOR SELECT USING (true);
 CREATE POLICY "public read" ON alerts FOR SELECT USING (true);
 
--- Only authenticated users can insert incidents
-CREATE POLICY "auth insert" ON incidents FOR INSERT WITH CHECK (auth.uid() = user_id);
+-- Allow anyone to insert incidents (for Hackathon anonymous reporting)
+CREATE POLICY "public insert" ON incidents FOR INSERT WITH CHECK (true);
 
 -- Users can only see their own alert_reads
 CREATE POLICY "own reads" ON alert_reads FOR SELECT USING (auth.uid() = user_id);

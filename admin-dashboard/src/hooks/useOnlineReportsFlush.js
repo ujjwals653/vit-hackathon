@@ -5,15 +5,12 @@ import { getQueuedReports, setQueuedReports } from '../lib/reportsQueue';
 function rowFromQueued(item) {
   return {
     user_id: item.user_id,
-    incident_type: item.incident_type,
+    type: item.type || item.incident_type, // fallback for legacy queued items
     description: item.description,
-    severity: item.severity,
-    lat: item.lat ?? null,
-    lng: item.lng ?? null,
-    address: item.address ?? null,
+    location: item.location || (item.lat != null && item.lng != null ? `POINT(${item.lng} ${item.lat})` : null),
     photo_url: item.photo_url ?? null,
     status: item.status || 'pending',
-    verified: Boolean(item.verified),
+    offline_synced: true,
   };
 }
 
@@ -32,7 +29,7 @@ export function useOnlineReportsFlush() {
     const remaining = [];
     for (const item of queue) {
       const row = rowFromQueued(item);
-      const { error } = await supabase.from('reports').insert(row);
+      const { error } = await supabase.from('incidents').insert(row);
       if (error) remaining.push(item);
     }
 

@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { MUMBAI_ZONES, getRiskColor, getIncidentIcon } from '../../lib/geoUtils';
@@ -17,11 +17,37 @@ export default function CityMap({
   pickHighlight = null,
 }) {
   const mapRef = useRef(null);
+  const containerRef = useRef(null);
   const mapInstanceRef = useRef(null);
   const markersRef = useRef([]);
   const pickMarkerRef = useRef(null);
   const onPickRef = useRef(onPickLocation);
+  const [isFullscreen, setIsFullscreen] = useState(false);
   onPickRef.current = onPickLocation;
+
+  const toggleFullscreen = () => {
+    if (!document.fullscreenElement) {
+      containerRef.current?.requestFullscreen().catch((err) => {
+        console.error(`Error attempting to enable fullscreen: ${err.message}`);
+      });
+    } else {
+      document.exitFullscreen();
+    }
+  };
+
+  useEffect(() => {
+    const handleFullscreenChange = () => {
+      setIsFullscreen(!!document.fullscreenElement);
+      setTimeout(() => {
+        if (mapInstanceRef.current) {
+          mapInstanceRef.current.invalidateSize();
+        }
+      }, 100);
+    };
+
+    document.addEventListener('fullscreenchange', handleFullscreenChange);
+    return () => document.removeEventListener('fullscreenchange', handleFullscreenChange);
+  }, []);
 
   useEffect(() => {
     if (mapInstanceRef.current) return;
@@ -142,8 +168,23 @@ export default function CityMap({
   }, [incidents]);
 
   return (
-    <div className="h-full w-full overflow-hidden rounded-2xl border border-surface-200 shadow-sm">
-      <div ref={mapRef} className="h-full w-full" />
+    <div ref={containerRef} className="relative h-full w-full overflow-hidden rounded-2xl border border-surface-200 shadow-sm bg-white">
+      <div ref={mapRef} className="h-full w-full z-0" />
+      <button
+        onClick={toggleFullscreen}
+        className="absolute top-3 right-3 z-[400] flex items-center justify-center p-2 bg-white rounded shadow-sm border border-black/10 hover:bg-gray-50 transition-colors text-gray-700"
+        title={isFullscreen ? "Exit Fullscreen" : "Enter Fullscreen"}
+      >
+        {isFullscreen ? (
+          <svg className="w-5 h-5 bg-white" fill="currentColor" viewBox="0 0 24 24">
+            <path d="M5 16h3v3h2v-5H5v2zm3-8H5v2h5V5H8v3zm6 11h2v-3h3v-2h-5v5zm2-11V5h-2v5h5V8h-3z" />
+          </svg>
+        ) : (
+          <svg className="w-5 h-5 bg-white" fill="currentColor" viewBox="0 0 24 24">
+            <path d="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z" />
+          </svg>
+        )}
+      </button>
     </div>
   );
 }

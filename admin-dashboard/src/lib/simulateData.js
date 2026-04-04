@@ -1,39 +1,42 @@
-import { MUMBAI_ZONES } from './geoUtils';
-
-const INCIDENT_TYPES = ['flood', 'fire', 'heatwave', 'power_outage', 'building_collapse', 'air_quality'];
-const DESCRIPTIONS = [
-  'Water levels rising rapidly near residential area.',
-  'Structure fire reported, evacuation in progress.',
-  'Temperatures exceeding 42°C, heatstroke risk elevated.',
-  'Grid failure affecting 3 blocks, backup power deployed.',
-  'Partial collapse detected, search and rescue mobilized.',
-  'AQI exceeds 350, hazardous breathing conditions.',
-];
-
-export function generateMockIncidents(count = 10) {
-  return Array.from({ length: count }, (_, i) => {
-    const zone = MUMBAI_ZONES[Math.floor(Math.random() * MUMBAI_ZONES.length)];
-    const type = INCIDENT_TYPES[Math.floor(Math.random() * INCIDENT_TYPES.length)];
-    return {
-      id: `mock-${i}`,
-      type,
-      description: DESCRIPTIONS[INCIDENT_TYPES.indexOf(type)],
-      zone_id: zone.id,
-      zone_name: zone.name,
-      latitude: zone.lat + (Math.random() - 0.5) * 0.03,
-      longitude: zone.lng + (Math.random() - 0.5) * 0.03,
-      status: ['pending', 'verified', 'resolved'][Math.floor(Math.random() * 3)],
-      offline_synced: false,
-      created_at: new Date(Date.now() - Math.random() * 3600000).toISOString(),
-    };
-  });
-}
-
-export function generateRiskHistory() {
-  const levels = ['low', 'moderate', 'moderate', 'high', 'high', 'critical', 'high', 'moderate'];
-  return levels.map((level, i) => ({
-    time: `${i * 5}m ago`,
-    score: { low: 1.2, moderate: 3.5, high: 6.8, critical: 9.2 }[level],
-    level,
+export const generateMockIncidents = () => {
+  const types = ['fire', 'flood', 'medical', 'structural', 'hazard'];
+  return Array.from({ length: 15 }).map((_, i) => ({
+    id: `mock-${i}`,
+    type: types[Math.floor(Math.random() * types.length)],
+    description: `Simulated ${types[Math.floor(Math.random() * types.length)]} incident reported in zone.`,
+    severity: ['LOW', 'MEDIUM', 'HIGH', 'CRITICAL'][Math.floor(Math.random() * 4)],
+    status: Math.random() > 0.8 ? 'resolved' : 'active',
+    latitude: 19.076 + (Math.random() - 0.5) * 0.1,
+    longitude: 72.8777 + (Math.random() - 0.5) * 0.1,
+    created_at: new Date(Date.now() - Math.random() * 86400000).toISOString(),
   }));
-}
+};
+
+export const generateMockSparkline = (points = 10) => {
+  let value = 50;
+  return Array.from({ length: points }).map((_, i) => {
+    value = value + (Math.random() - 0.5) * 20;
+    value = Math.max(0, Math.min(100, value));
+    return { name: `T-${10-i}`, value };
+  });
+};
+
+export const MOCK_CHART_DATA = {
+  incidentTypes: [
+    { name: 'Fire', value: 400, color: '#ef4444' },
+    { name: 'Flood', value: 300, color: '#06b6d4' },
+    { name: 'Medical', value: 300, color: '#22c55e' },
+    { name: 'Hazard', value: 200, color: '#f97316' },
+  ],
+  trendData: Array.from({ length: 7 }).map((_, i) => ({
+    name: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][i],
+    incidents: Math.floor(Math.random() * 50) + 10,
+  })),
+  riskDistribution: [
+    { name: 'Andheri', level: 85 },
+    { name: 'Bandra', level: 45 },
+    { name: 'Colaba', level: 65 },
+    { name: 'Kurla', level: 90 },
+    { name: 'Dadar', level: 55 },
+  ]
+};

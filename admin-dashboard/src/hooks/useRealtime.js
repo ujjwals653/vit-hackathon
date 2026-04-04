@@ -9,7 +9,6 @@ import React, {
 import { supabase } from '../lib/supabase';
 
 const MAX_ALERTS = 50;
-const ACTIVE_STATUSES = new Set(['active', 'acknowledged']);
 
 const AlertsRealtimeContext = createContext(null);
 
@@ -53,8 +52,8 @@ export function AlertsRealtimeProvider({ children }) {
     const { count, error } = await supabase
       .from('alerts')
       .select('id', { count: 'exact', head: true })
-      .eq('status', 'resolved')
-      .gte('updated_at', start.toISOString());
+      .eq('is_active', false)
+      .gte('created_at', start.toISOString());
     if (!error && count !== null) setResolvedTodayCount(count);
   }, []);
 
@@ -104,7 +103,7 @@ export function AlertsRealtimeProvider({ children }) {
   }, [refreshResolvedToday]);
 
   const activeCount = useMemo(
-    () => alerts.filter((a) => ACTIVE_STATUSES.has(a.status)).length,
+    () => alerts.filter((a) => a.is_active !== false).length,
     [alerts]
   );
 
@@ -112,7 +111,7 @@ export function AlertsRealtimeProvider({ children }) {
     async (id) => {
       const { data, error } = await supabase
         .from('alerts')
-        .update({ status: 'dismissed' })
+        .update({ is_active: false })
         .eq('id', id)
         .select()
         .single();
@@ -125,7 +124,7 @@ export function AlertsRealtimeProvider({ children }) {
     async (id) => {
       const { data, error } = await supabase
         .from('alerts')
-        .update({ status: 'resolved' })
+        .update({ is_active: false })
         .eq('id', id)
         .select()
         .single();
@@ -141,7 +140,7 @@ export function AlertsRealtimeProvider({ children }) {
     async (id) => {
       const { data, error } = await supabase
         .from('alerts')
-        .update({ status: 'acknowledged' })
+        .update({ is_active: false })
         .eq('id', id)
         .select()
         .single();
