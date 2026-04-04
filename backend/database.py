@@ -6,7 +6,7 @@ from dotenv import load_dotenv
 load_dotenv(dotenv_path=os.path.join(os.path.dirname(__file__), ".env"), override=True)
 
 # Fallback checking both frontend (VITE_) and backend environment variable names
-supabase_url = os.getenv("VITE_SUPABASE_URL") or os.getenv("SUPABASE_URL", "https://placeholder.supabase.co")
-supabase_key = os.getenv("VITE_SUPABASE_ANON_KEY") or os.getenv("SUPABASE_KEY", "placeholder-key")
+supabase_url = os.getenv("SUPABASE_URL")
+supabase_key = os.getenv("SUPABASE_KEY")
 
 supabase = create_client(supabase_url, supabase_key)
