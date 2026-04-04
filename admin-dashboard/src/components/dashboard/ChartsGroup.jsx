@@ -36,9 +36,9 @@ export default function ChartsGroup() {
   return (
     <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mt-6">
       {/* Donut Chart - Incident Types */}
-      <div className="card p-5">
+      <div className="card p-5 bg-white rounded-2xl border border-surface-200 shadow-sm relative">
         <h4 className="text-sm font-bold text-surface-600 mb-4">Incident Distribution</h4>
-        <div className="h-64 min-h-[1px] min-w-0">
+        <div className="relative w-full h-64 min-h-[1px] min-w-0">
           <ResponsiveContainer width="100%" height="100%">
             <PieChart>
               <Pie
@@ -60,9 +60,9 @@ export default function ChartsGroup() {
       </div>
 
       {/* Area Chart - Trend */}
-      <div className="card p-5">
+      <div className="card p-5 bg-white rounded-2xl border border-surface-200 shadow-sm relative">
         <h4 className="text-sm font-bold text-surface-600 mb-4">Weekly Incident Trend</h4>
-        <div className="h-64 min-h-[1px] min-w-0">
+        <div className="relative w-full h-64 min-h-[1px] min-w-0">
           <ResponsiveContainer width="100%" height="100%">
             <AreaChart data={trendData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
               <defs>
@@ -82,9 +82,9 @@ export default function ChartsGroup() {
       </div>
 
       {/* Bar Chart - Risk Distribution */}
-      <div className="card p-5">
+      <div className="card p-5 bg-white rounded-2xl border border-surface-200 shadow-sm relative">
         <h4 className="text-sm font-bold text-surface-600 mb-4">Critical Risk Zones</h4>
-        <div className="h-64 min-h-[1px] min-w-0">
+        <div className="relative w-full h-64 min-h-[1px] min-w-0">
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={riskData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
               <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />

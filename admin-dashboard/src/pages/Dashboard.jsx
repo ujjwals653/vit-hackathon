@@ -5,7 +5,7 @@ import AlertFeed from '../components/dashboard/AlertFeed';
 import ChartsGroup from '../components/dashboard/ChartsGroup';
 import { generateMockIncidents, generateMockSparkline } from '../lib/simulateData';
 import { Activity, ShieldAlert, Users, CheckCircle, Search, AlertTriangle, Plus } from 'lucide-react';
-import { supabase } from '../lib/supabase';
+import { fetchApi } from '../lib/api';
 import IncidentReportModal from '../components/incidents/IncidentReportModal';
 import { useDemo } from '../context/DemoContext';
 
@@ -27,18 +27,18 @@ export default function Dashboard() {
 
   const clearPickedLocation = useCallback(() => setPickedLocation(null), []);
 
-  // Fetch real data
+  // Fetch real data from FastAPI
   const fetchData = async () => {
     setIsSyncing(true);
     try {
       if (!isDemoMode) {
-        const { data: incidentData } = await supabase.from('incidents').select('*').order('created_at', { ascending: false }).limit(50);
-        const { data: alertData } = await supabase.from('alerts').select('*').order('created_at', { ascending: false }).limit(20);
+        const incidentData = await fetchApi('/incidents');
+        const alertData = await fetchApi('/alerts');
         if (incidentData) setIncidents(incidentData);
         if (alertData) setAlerts(alertData);
       }
     } catch (e) {
-      console.error(e);
+      console.error('API Error:', e);
     } finally {
       setIsSyncing(false);
     }
@@ -117,7 +117,7 @@ export default function Dashboard() {
 
       {/* Row 2: Map (60%) + Alert Feed (40%) */}
       <div className="grid grid-cols-1 xl:grid-cols-5 gap-6 mb-8 h-[500px]">
-        <div className="xl:col-span-3 h-full relative">
+        <div className="xl:col-span-3 h-full relative min-h-0 rounded-2xl border border-surface-200 overflow-hidden shadow-sm">
           <CityMap
             incidents={displayIncidents}
             pickMode={mapPickMode}
@@ -136,7 +136,7 @@ export default function Dashboard() {
             + Report Incident
           </button>
         </div>
-        <div className="xl:col-span-2 h-full">
+        <div className="xl:col-span-2 h-full min-h-0">
           <AlertFeed alerts={displayAlerts} />
         </div>
       </div>

@@ -1,9 +1,10 @@
 export const INCIDENT_TYPES = [
-  { id: 'flood', label: 'Flood', emoji: '🌊' },
+  { id: 'flood', label: 'Flood / Waterlogging', emoji: '🌊' },
   { id: 'fire', label: 'Fire', emoji: '🔥' },
+  { id: 'power_outage', label: 'Power Outage', emoji: '🔌' },
+  { id: 'building_collapse', label: 'Building Collapse', emoji: '🏢' },
   { id: 'heatwave', label: 'Heatwave', emoji: '☀️' },
-  { id: 'infrastructure', label: 'Infrastructure', emoji: '🏗️' },
-  { id: 'chemical_aqi', label: 'Chemical / AQI', emoji: '⚗️' },
+  { id: 'air_quality', label: 'Air Quality Hazard', emoji: '🌫️' },
   { id: 'other', label: 'Other', emoji: '🆘' },
 ];
 

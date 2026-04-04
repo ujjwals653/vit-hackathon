@@ -28,7 +28,7 @@ export default function AlertFeed({ alerts = [] }) {
   const displayAlerts = isDemoMode && alerts.length === 0 ? generateMockIncidents().slice(0, 8) : alerts;
 
   return (
-    <div className="card flex flex-col h-full bg-white overflow-hidden">
+    <div className="card flex flex-col h-full bg-white rounded-2xl border border-surface-200 shadow-sm overflow-hidden text-surface-900">
       <div className="p-4 border-b border-surface-200 flex items-center justify-between bg-surface-50">
         <h3 className="font-bold text-surface-800 flex items-center gap-2">
           <Bell size={18} className="text-brand-500" />

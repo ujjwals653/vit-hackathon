@@ -36,3 +36,6 @@ class IncidentUpdate(BaseModel):
 class AlertRead(BaseModel):
     alert_id: str
     user_id: str
+
+class AlertUpdate(BaseModel):
+    is_active: bool
