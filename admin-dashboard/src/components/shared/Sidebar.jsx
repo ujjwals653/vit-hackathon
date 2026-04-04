@@ -1,14 +1,10 @@
 import React from 'react';
-import { useNavigate } from 'react-router-dom';
 import NavItem from './NavItem';
 import { LayoutDashboard, FileText, BellRing, ShieldAlert, PhoneCall, LogOut, Activity, BrainCircuit } from 'lucide-react';
-import { useAuth } from '../../context/AuthContext';
 
 export default function Sidebar() {
-  const navigate = useNavigate();
-  const { signOut } = useAuth();
   const navs = [
-    { id: 'dashboard', label: 'Live Dashboard', icon: LayoutDashboard, path: '/' },
+    { id: 'dashboard', label: 'Live Dashboard', icon: LayoutDashboard, path: '/dashboard' },
     { id: 'reports', label: 'Community Feed', icon: FileText, path: '/reports' },
     { id: 'alerts', label: 'Target Alerts', icon: BellRing, path: '/alerts' },
     { id: 'predict', label: 'RiskScan AI', icon: BrainCircuit, path: '/predict' },
@@ -23,7 +19,7 @@ export default function Sidebar() {
             <Activity size={24} />
           </div>
           <h1 className="text-lg font-extrabold tracking-tight text-surface-900 leading-tight">
-            ResQ<span className="text-brand-500">Net</span>
+            Resilience<span className="text-brand-500">Net</span>
           </h1>
         </div>
         
@@ -50,10 +46,7 @@ export default function Sidebar() {
         </div>
 
         {/* Logout Button */}
-        <button 
-          onClick={async () => { await signOut(); navigate('/login'); }}
-          className="w-full flex items-center justify-center gap-2.5 py-3.5 rounded-xl border border-surface-200 text-surface-600 hover:bg-surface-50 hover:text-surface-900 font-bold transition-all hover:shadow-sm active:scale-95"
-        >
+        <button className="w-full flex items-center justify-center gap-2.5 py-3.5 rounded-xl border border-surface-200 text-surface-600 hover:bg-surface-50 hover:text-surface-900 font-bold transition-all hover:shadow-sm active:scale-95">
           <LogOut size={18} />
           Logout
         </button>

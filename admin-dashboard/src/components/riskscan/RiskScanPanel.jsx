@@ -6,13 +6,15 @@ import {
   Sparkles,
   AlertCircle,
   FlaskConical,
-  History,
 } from 'lucide-react';
 import RiskScanMiniMap from './RiskScanMiniMap';
-import { buildDemoRiskResult, normalizeRiskResult } from '../../lib/riskScanAI';
-import { fetchApi } from '../../lib/api';
+import {
+  runRiskScanPrediction,
+  buildDemoRiskResult,
+} from '../../lib/riskScanClaude';
 
-const MAX_HISTORY = 10;
+const HISTORY_KEY = 'riskscan_history';
+const MAX_HISTORY = 5;
 
 const POPULATION_OPTIONS = [
   { id: 'low', label: 'Low' },
@@ -20,6 +22,24 @@ const POPULATION_OPTIONS = [
   { id: 'high', label: 'High' },
   { id: 'extreme', label: 'Extreme' },
 ];
+
+function loadHistory() {
+  try {
+    const raw = localStorage.getItem(HISTORY_KEY);
+    if (!raw) return [];
+    const p = JSON.parse(raw);
+    return Array.isArray(p) ? p : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveHistoryEntry(entry) {
+  const prev = loadHistory();
+  const next = [entry, ...prev].slice(0, MAX_HISTORY);
+  localStorage.setItem(HISTORY_KEY, JSON.stringify(next));
+  return next;
+}
 
 function gaugeColor(score) {
   if (score < 25) return { stroke: '#22c55e', label: 'Low', bg: 'bg-green-50', text: 'text-green-800' };
@@ -214,8 +234,7 @@ export default function RiskScanPanel() {
   const [error, setError] = useState(null);
   const [result, setResult] = useState(null);
   const [demoMode, setDemoMode] = useState(false);
-  const [history, setHistory] = useState([]);
-  const [historyLoading, setHistoryLoading] = useState(false);
+  const [history, setHistory] = useState(() => loadHistory());
 
   const sensorPayload = useMemo(
     () => ({
@@ -229,71 +248,50 @@ export default function RiskScanPanel() {
     [rainfall, temperature, wind, aqi, infraStress, population]
   );
 
-  // Load history from Supabase via FastAPI
-  const refreshHistory = useCallback(async () => {
-    setHistoryLoading(true);
-    try {
-      const data = await fetchApi(`/risk/predictions?limit=${MAX_HISTORY}`);
-      if (Array.isArray(data)) {
-        setHistory(data.map(row => ({
-          id: row.id,
-          at: row.created_at,
-          inputs: row.inputs,
-          result: row.result,
-          demo: row.is_demo,
-        })));
-      }
-    } catch (e) {
-      console.warn('Could not load prediction history from server:', e.message);
-    } finally {
-      setHistoryLoading(false);
-    }
-  }, []);
-
-  useEffect(() => { refreshHistory(); }, [refreshHistory]);
-
   const runPrediction = useCallback(async () => {
     setLoading(true);
     setError(null);
     setDemoMode(false);
     try {
-      const response = await fetchApi('/risk/predict', {
-        method: 'POST',
-        body: JSON.stringify({ sensors: sensorPayload, demo: false }),
-      });
-      const out = normalizeRiskResult(response.result);
+      const out = await runRiskScanPrediction(sensorPayload);
       setResult(out);
-      setDemoMode(response.is_demo);
-      await refreshHistory();
+      const entry = {
+        id: crypto.randomUUID(),
+        at: new Date().toISOString(),
+        inputs: { ...sensorPayload },
+        result: out,
+      };
+      setHistory(saveHistoryEntry(entry));
     } catch (e) {
-      setError(e?.message || 'Prediction failed — is the FastAPI server running on localhost:8000?');
+      setError(e?.message || 'Prediction failed');
       setResult(null);
     } finally {
       setLoading(false);
     }
-  }, [sensorPayload, refreshHistory]);
+  }, [sensorPayload]);
 
-  const runDemo = useCallback(async () => {
+  const runDemo = useCallback(() => {
     setLoading(true);
     setError(null);
-    try {
-      const response = await fetchApi('/risk/predict', {
-        method: 'POST',
-        body: JSON.stringify({ sensors: sensorPayload, demo: true }),
-      });
-      const out = normalizeRiskResult(response.result);
-      setResult(out);
-      setDemoMode(true);
-      await refreshHistory();
-    } catch {
-      // Fully local fallback if even FastAPI is down
+    setTimeout(() => {
       const out = buildDemoRiskResult(sensorPayload);
       setResult(out);
       setDemoMode(true);
-    } finally {
+      const entry = {
+        id: crypto.randomUUID(),
+        at: new Date().toISOString(),
+        inputs: { ...sensorPayload },
+        result: out,
+        demo: true,
+      };
+      setHistory(saveHistoryEntry(entry));
       setLoading(false);
-    }
-  }, [sensorPayload, refreshHistory]);
+    }, 600);
+  }, [sensorPayload]);
+
+  useEffect(() => {
+    setHistory(loadHistory());
+  }, []);
 
   return (
     <div className="space-y-8">
@@ -392,9 +390,11 @@ export default function RiskScanPanel() {
                 <div>
                   <p>{error}</p>
                   <p className="mt-1 text-xs font-semibold text-red-700">
-                    Dev: set <code className="rounded bg-red-100 px-1">GEMINI_API_KEY</code> in{' '}
-                    <code className="rounded bg-red-100 px-1">backend/.env</code> and ensure{' '}
-                    the FastAPI backend is running via <code className="rounded bg-red-100 px-1">uvicorn main:app</code>.
+                    Dev: set <code className="rounded bg-red-100 px-1">ANTHROPIC_API_KEY</code> in{' '}
+                    <code className="rounded bg-red-100 px-1">.env</code> and use{' '}
+                    <code className="rounded bg-red-100 px-1">npm run dev</code> (Vite proxy). For
+                    production, set <code className="rounded bg-red-100 px-1">VITE_RISKSCAN_API_URL</code>{' '}
+                    to your serverless endpoint.
                   </p>
                   <button
                     type="button"
@@ -501,7 +501,7 @@ export default function RiskScanPanel() {
 
               {demoMode ? (
                 <p className="text-center text-[11px] font-bold text-amber-700">
-                  Demo projection — not from Gemini API.
+                  Demo projection — not from Claude API.
                 </p>
               ) : null}
             </div>
@@ -521,12 +521,8 @@ export default function RiskScanPanel() {
           <ChevronDown className="h-5 w-5 shrink-0 text-surface-500 transition group-open:rotate-180" />
         </summary>
         <div className="border-t border-surface-200 px-5 pb-5 pt-2">
-          {historyLoading ? (
-            <p className="py-6 text-center text-sm font-medium text-surface-400 flex items-center justify-center gap-2">
-              <Loader2 size={16} className="animate-spin" /> Loading from Supabase…
-            </p>
-          ) : history.length === 0 ? (
-            <p className="py-6 text-center text-sm font-medium text-surface-500">No runs yet. Run a prediction to see history here.</p>
+          {history.length === 0 ? (
+            <p className="py-6 text-center text-sm font-medium text-surface-500">No runs yet.</p>
           ) : (
             <ul className="space-y-4">
               {history.map((h) => (
@@ -540,9 +536,7 @@ export default function RiskScanPanel() {
                       <span className="ml-2 rounded bg-amber-100 px-1.5 py-0.5 text-amber-800">
                         demo
                       </span>
-                    ) : (
-                      <span className="ml-2 rounded bg-green-100 px-1.5 py-0.5 text-green-800">AI</span>
-                    )}
+                    ) : null}
                   </p>
                   <p className="mt-1 font-extrabold text-surface-900">
                     Risk {Math.round(h.result?.overallRisk ?? 0)}/100 · confidence{' '}

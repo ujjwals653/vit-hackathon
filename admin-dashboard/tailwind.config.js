@@ -30,7 +30,8 @@ export default {
           700: '#475569',
           800: '#334155',
           900: '#0f172a',
-        }
+        },
+        'resilience-navy': '#0B1523',
       },
       animation: {
         'fade-in': 'fadeIn 0.4s ease-out forwards',
