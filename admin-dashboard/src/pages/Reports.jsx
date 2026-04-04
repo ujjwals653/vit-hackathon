@@ -15,6 +15,45 @@ import {
   reportTimeAgo,
 } from '../lib/incidentConstants';
 
+const COMMUNITY_FEED_STORAGE_KEY = 'demo_verified_community_reports';
+const COMMUNITY_DEMO_REPORT_ID = 'demo-community-report-1';
+const COMMUNITY_DEMO_REPORT = {
+  id: COMMUNITY_FEED_STORAGE_KEY + '-' + COMMUNITY_DEMO_REPORT_ID,
+  user_id: 'demo-user',
+  incident_type: 'fire',
+  type: 'fire',
+  description: 'Fire in building in Kurla Christian Village',
+  severity: 'MODERATE',
+  lat: 19.08,
+  lng: 72.88,
+  address: 'Demo Community Feed Spot',
+  photo_url: '',
+  status: 'pending',
+  verified: false,
+  created_at: new Date().toISOString(),
+};
+
+function getVerifiedCommunityReports() {
+  try {
+    const raw = localStorage.getItem(COMMUNITY_FEED_STORAGE_KEY);
+    if (!raw) return [];
+    return JSON.parse(raw) || [];
+  } catch {
+    return [];
+  }
+}
+
+function saveVerifiedCommunityReports(reports) {
+  try {
+    localStorage.setItem(COMMUNITY_FEED_STORAGE_KEY, JSON.stringify(reports));
+    window.dispatchEvent(
+      new CustomEvent('community-report-verified', { detail: reports })
+    );
+  } catch (error) {
+    console.error('Unable to persist community reports:', error);
+  }
+}
+
 const COLUMNS = [
   { id: 'pending', title: 'Pending' },
   { id: 'verified', title: 'Verified' },
@@ -184,7 +223,17 @@ export default function Reports() {
       .from('reports')
       .select('*')
       .order('created_at', { ascending: false });
-    if (!error && data) setReports(data);
+
+    const serverReports = !error && Array.isArray(data) ? data : [];
+    const persistedReports = getVerifiedCommunityReports();
+    const persistedDemoReport =
+      persistedReports.find((r) => r.id === COMMUNITY_DEMO_REPORT.id) ||
+      COMMUNITY_DEMO_REPORT;
+
+    setReports([
+      persistedDemoReport,
+      ...serverReports.filter((r) => r.id !== COMMUNITY_DEMO_REPORT.id),
+    ]);
     setLoading(false);
   }, []);
 
@@ -238,6 +287,22 @@ export default function Reports() {
     if (!report || report.status === newStatus) return;
 
     const verified = newStatus !== 'pending';
+
+    if (reportId === COMMUNITY_DEMO_REPORT.id) {
+      const updatedDemo = { ...report, status: newStatus, verified };
+      setReports((prev) =>
+        prev.map((r) =>
+          r.id === reportId ? updatedDemo : r
+        )
+      );
+      if (verified) {
+        saveVerifiedCommunityReports([updatedDemo]);
+      } else {
+        saveVerifiedCommunityReports([]);
+      }
+      return;
+    }
+
     const { error } = await supabase
       .from('reports')
       .update({ status: newStatus, verified })
@@ -256,6 +321,20 @@ export default function Reports() {
 
   const verifyAllPending = async () => {
     setBulkBusy(true);
+
+    const pendingDemo = reports.find(
+      (r) => r.id === COMMUNITY_DEMO_REPORT.id && r.status === 'pending'
+    );
+    if (pendingDemo) {
+      const updatedDemo = { ...pendingDemo, status: 'verified', verified: true };
+      saveVerifiedCommunityReports([updatedDemo]);
+      setReports((prev) =>
+        prev.map((r) =>
+          r.id === COMMUNITY_DEMO_REPORT.id ? updatedDemo : r
+        )
+      );
+    }
+
     const { error } = await supabase
       .from('reports')
       .update({ status: 'verified', verified: true })
