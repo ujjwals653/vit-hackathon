@@ -10,11 +10,29 @@ import Advice from './pages/Advice';
 import Predict from './pages/Predict';
 import Login from './pages/Login';
 import { useOnlineReportsFlush } from './hooks/useOnlineReportsFlush';
+import { useAuth } from './context/AuthContext';
+import { Navigate } from 'react-router-dom';
 
 function App() {
   const { syncing, message } = useOnlineReportsFlush();
+  const { user, loading } = useAuth();
   const location = useLocation();
   const isLoginPage = location.pathname === '/login';
+
+  if (loading) {
+    return (
+      <div className="flex h-screen items-center justify-center bg-surface-100">
+        <div className="h-8 w-8 animate-spin rounded-full border-4 border-brand-500 border-t-transparent" />
+      </div>
+    );
+  }
+
+  if (!user && !isLoginPage) {
+    return <Navigate to="/login" replace />;
+  }
+  if (user && isLoginPage) {
+    return <Navigate to="/" replace />;
+  }
 
   // If it's the login page, render only the Login component
   if (isLoginPage) {

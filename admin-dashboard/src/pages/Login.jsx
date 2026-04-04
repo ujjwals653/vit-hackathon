@@ -10,22 +10,40 @@ import {
   WifiOff, 
   Zap 
 } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext';
 
 const Login = () => {
-  const [username, setUsername] = useState('');
+  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [isSignUp, setIsSignUp] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
-  const navigate = useNavigate();
+  const [errorMsg, setErrorMsg] = useState('');
+  const [successMsg, setSuccessMsg] = useState('');
+  const { signInWithPassword, signUp } = useAuth();
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     setIsLoading(true);
-    // Simulate auth for now
-    setTimeout(() => {
+    setErrorMsg('');
+    setSuccessMsg('');
+    try {
+      if (isSignUp) {
+        const { data, error } = await signUp(email, password);
+        if (error) throw error;
+        // Supabase often requires email verify if session is null
+        if (!data.session) {
+          setSuccessMsg('Sign up successful! Please check your email to verify your account.');
+          return; // Stop here, don't clear the success message or reload.
+        }
+      } else {
+        const { error } = await signInWithPassword(email, password);
+        if (error) throw error;
+      }
+    } catch (err) {
+      setErrorMsg(err.message);
+    } finally {
       setIsLoading(false);
-      navigate('/');
-    }, 1500);
+    }
   };
 
   const features = [
@@ -57,9 +75,21 @@ const Login = () => {
               Welcome Back
             </h1>
             <p className="mt-2 text-surface-500 font-medium">
-              Sign in to ResQ<span className="text-brand-500 font-bold">Net</span> Admin Dashboard
+              {isSignUp ? 'Create an account for the' : 'Sign in to'} ResQ<span className="text-brand-500 font-bold">Net</span> Admin Dashboard
             </p>
           </div>
+
+          {errorMsg && (
+            <div className="mb-6 rounded-xl bg-red-50 p-4 text-sm font-bold text-red-700 outline outline-1 outline-red-200">
+              {errorMsg}
+            </div>
+          )}
+
+          {successMsg && (
+            <div className="mb-6 rounded-xl bg-green-50 p-4 text-sm font-bold text-green-700 outline outline-1 outline-green-200">
+              {successMsg}
+            </div>
+          )}
 
           {/* Auth Form directly on the background (no card border needed if the whole side is the container, but we can keep it inside a clean card) */}
           <div className="w-full overflow-hidden rounded-[2rem] border border-surface-200 bg-white/80 p-10 shadow-soft backdrop-blur-xl">
@@ -67,17 +97,17 @@ const Login = () => {
               
               <div className="space-y-2">
                 <label className="text-sm font-semibold text-surface-700 ml-1">
-                  Username
+                  Email
                 </label>
                 <div className="relative group">
                   <User className="absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-surface-400 transition-colors group-focus-within:text-brand-500" />
                   <input
-                    type="text"
+                    type="email"
                     required
-                    placeholder="Enter username"
+                    placeholder="Enter email"
                     className="input-field pl-12"
-                    value={username}
-                    onChange={(e) => setUsername(e.target.value)}
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
                   />
                 </div>
               </div>
@@ -105,18 +135,29 @@ const Login = () => {
                 className="btn-primary w-full h-14 text-lg font-bold group mt-4"
               >
                 {isLoading ? (
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center justify-center gap-2">
                     <div className="h-5 w-5 animate-spin rounded-full border-2 border-white/30 border-t-white" />
-                    <span>Signing in...</span>
+                    <span>{isSignUp ? 'Signing up...' : 'Signing in...'}</span>
                   </div>
                 ) : (
-                  <div className="flex items-center gap-2">
-                    <span>Secure Sign In</span>
+                  <div className="flex items-center justify-center gap-2">
+                    <span>{isSignUp ? 'Secure Sign Up' : 'Secure Sign In'}</span>
                     <ArrowRight className="h-5 w-5 transition-transform group-hover:translate-x-1" />
                   </div>
                 )}
               </button>
             </form>
+            
+            <div className="mt-8 text-center text-sm font-medium text-surface-500">
+              {isSignUp ? 'Already have an account?' : "Don't have an account?"}{' '}
+              <button 
+                type="button" 
+                onClick={() => { setIsSignUp(!isSignUp); setErrorMsg(''); setSuccessMsg(''); }}
+                className="font-bold text-brand-600 hover:text-brand-700 transition"
+              >
+                {isSignUp ? 'Sign In' : 'Sign Up'}
+              </button>
+            </div>
           </div>
 
         </div>
