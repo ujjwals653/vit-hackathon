@@ -4,7 +4,7 @@ import { LayoutDashboard, FileText, BellRing, ShieldAlert, PhoneCall, LogOut, Ac
 
 export default function Sidebar() {
   const navs = [
-    { id: 'dashboard', label: 'Live Dashboard', icon: LayoutDashboard, path: '/' },
+    { id: 'dashboard', label: 'Live Dashboard', icon: LayoutDashboard, path: '/dashboard' },
     { id: 'reports', label: 'Community Feed', icon: FileText, path: '/reports' },
     { id: 'alerts', label: 'Target Alerts', icon: BellRing, path: '/alerts' },
     { id: 'predict', label: 'RiskScan AI', icon: BrainCircuit, path: '/predict' },
@@ -19,7 +19,7 @@ export default function Sidebar() {
             <Activity size={24} />
           </div>
           <h1 className="text-lg font-extrabold tracking-tight text-surface-900 leading-tight">
-            ResQ<span className="text-brand-500">Net</span>
+            Resilience<span className="text-brand-500">Net</span>
           </h1>
         </div>
         
