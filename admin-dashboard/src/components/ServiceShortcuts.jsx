@@ -21,7 +21,7 @@ export default function ServiceShortcuts() {
               <div className={`w-[72px] h-[72px] rounded-full flex items-center justify-center transition-all duration-300 transform group-hover:-translate-y-2 group-hover:shadow-[0_10px_20px_-10px_rgba(0,0,0,0.5)] ${svc.color} ${svc.shadow}`}>
                 <Icon size={32} />
               </div>
-              <span className="text-sm font-extrabold text-surface-600 group-hover:text-surface-900 transition-colors tracking-tight">{svc.label}</span>
+              <span className="text-sm font-extrabold text-surface-600 group-hover:text-surface-900 transition-colors tracking-tight text-center">{svc.label}</span>
             </div>
           );
         })}

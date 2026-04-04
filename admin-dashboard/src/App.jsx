@@ -1,5 +1,5 @@
 import React from 'react';
-import { Routes, Route } from 'react-router-dom';
+import { Routes, Route, useLocation } from 'react-router-dom';
 import Sidebar from './components/shared/Sidebar';
 import TopStatusBar from './components/shared/TopStatusBar';
 import AlertToastStack from './components/alerts/AlertToastStack';
@@ -8,10 +8,25 @@ import Reports from './pages/Reports';
 import Alerts from './pages/Alerts';
 import Advice from './pages/Advice';
 import Predict from './pages/Predict';
+import Login from './pages/Login';
 import { useOnlineReportsFlush } from './hooks/useOnlineReportsFlush';
 
 function App() {
   const { syncing, message } = useOnlineReportsFlush();
+  const location = useLocation();
+  const isLoginPage = location.pathname === '/login';
+
+  // If it's the login page, render only the Login component
+  if (isLoginPage) {
+    return (
+      <>
+        <Routes>
+          <Route path="/login" element={<Login />} />
+        </Routes>
+        <AlertToastStack />
+      </>
+    );
+  }
 
   return (
     <div className="relative flex h-screen overflow-hidden bg-surface-100 text-surface-800">
@@ -46,3 +61,4 @@ function App() {
 }
 
 export default App;
+
