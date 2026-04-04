@@ -26,7 +26,7 @@ CREATE TABLE IF NOT EXISTS public.zones (
 -- 3. incidents
 CREATE TABLE IF NOT EXISTS public.incidents (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  user_id UUID REFERENCES public.profiles(id) NOT NULL,
+  user_id UUID NOT NULL, -- Disabled FK for hackathon
   zone_id UUID REFERENCES public.zones(id),
   type TEXT NOT NULL,
   description TEXT,
@@ -102,8 +102,8 @@ ALTER TABLE public.alert_reads ENABLE ROW LEVEL SECURITY;
 CREATE POLICY "public read" ON incidents FOR SELECT USING (true);
 CREATE POLICY "public read" ON alerts FOR SELECT USING (true);
 
--- Only authenticated users can insert incidents
-CREATE POLICY "auth insert" ON incidents FOR INSERT WITH CHECK (auth.uid() = user_id);
+-- Allow anyone to insert incidents (for Hackathon anonymous reporting)
+CREATE POLICY "public insert" ON incidents FOR INSERT WITH CHECK (true);
 
 -- Users can only see their own alert_reads
 CREATE POLICY "own reads" ON alert_reads FOR SELECT USING (auth.uid() = user_id);
@@ -111,3 +111,17 @@ CREATE POLICY "own reads" ON alert_reads FOR SELECT USING (auth.uid() = user_id)
 -- We likely also need policies for profiles/zones to work out of the box
 CREATE POLICY "public read" ON zones FOR SELECT USING (true);
 CREATE POLICY "public read" ON profiles FOR SELECT USING (true);
+
+-- 7. risk_predictions
+-- Stores RiskScan AI predictions from the dashboard
+CREATE TABLE IF NOT EXISTS public.risk_predictions (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  inputs JSONB NOT NULL,
+  result JSONB NOT NULL,
+  is_demo BOOLEAN DEFAULT false,
+  created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+ALTER TABLE public.risk_predictions ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "public read" ON risk_predictions FOR SELECT USING (true);
+CREATE POLICY "public insert" ON risk_predictions FOR INSERT WITH CHECK (true);

@@ -1,10 +1,8 @@
 /**
- * Calls Anthropic Messages API via Vite dev proxy `/api/anthropic/*` (see vite.config.js).
- * Set ANTHROPIC_API_KEY or VITE_ANTHROPIC_API_KEY in `.env` for `npm run dev`.
- * Production static hosts need a serverless proxy — same path or set VITE_RISKSCAN_API_URL.
+ * Backup frontend client / Demo fallback. The actual model is configured in backend/.env .
  */
 
-const DEFAULT_MODEL = 'claude-3-5-haiku-20241022';
+const DEFAULT_MODEL = 'gemini-2.5-flash';
 
 function buildPrompt(sensorReadings) {
   return `You are an urban disaster risk AI. Given these sensor readings for a city zone:
@@ -15,7 +13,7 @@ Return ONLY a JSON object with:
   estimatedImpactRadius: km, confidence: 0-100 }`;
 }
 
-export function parseClaudeJsonBlock(text) {
+export function parseAIJsonBlock(text) {
   let cleaned = String(text || '').trim();
   const fence = cleaned.match(/^```(?:json)?\s*([\s\S]*?)\s*```$/i);
   if (fence) cleaned = fence[1].trim();
@@ -85,7 +83,7 @@ export async function runRiskScanPrediction(sensorReadings) {
 
   const data = await res.json();
   const text = data.content?.find((b) => b.type === 'text')?.text ?? data.content?.[0]?.text ?? '';
-  const parsed = parseClaudeJsonBlock(text);
+  const parsed = parseAIJsonBlock(text);
   return normalizeRiskResult(parsed);
 }
 

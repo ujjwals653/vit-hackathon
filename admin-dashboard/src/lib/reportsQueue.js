@@ -1,18 +1,4 @@
 const QUEUE_KEY = 'reports_queue';
-const USER_KEY = 'resqnet_reporter_id';
-
-export function getReporterUserId() {
-  try {
-    let id = localStorage.getItem(USER_KEY);
-    if (!id) {
-      id = crypto.randomUUID();
-      localStorage.setItem(USER_KEY, id);
-    }
-    return id;
-  } catch {
-    return `anon-${Date.now()}`;
-  }
-}
 
 export function getQueuedReports() {
   try {
