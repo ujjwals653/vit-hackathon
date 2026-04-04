@@ -10,6 +10,18 @@ import IncidentReportModal from '../components/incidents/IncidentReportModal';
 import { useDemo } from '../context/DemoContext';
 import { MUMBAI_ZONES } from '../lib/geoUtils';
 
+const COMMUNITY_FEED_STORAGE_KEY = 'demo_verified_community_reports';
+
+function loadVerifiedCommunityReports() {
+  try {
+    const raw = localStorage.getItem(COMMUNITY_FEED_STORAGE_KEY);
+    if (!raw) return [];
+    return JSON.parse(raw) || [];
+  } catch {
+    return [];
+  }
+}
+
 export default function Dashboard() {
   const { isDemoMode } = useDemo();
   
@@ -17,9 +29,11 @@ export default function Dashboard() {
   const [incidents, setIncidents] = useState([]);
   const [alerts, setAlerts] = useState([]);
   const [isSyncing, setIsSyncing] = useState(true);
+  const [verifiedCommunityIncidents, setVerifiedCommunityIncidents] = useState([]);
   
   // Real data state vs Demo data
-  const displayIncidents = isDemoMode ? generateMockIncidents(12) : incidents;
+  const baseIncidents = isDemoMode ? generateMockIncidents(12) : incidents;
+  const displayIncidents = [...baseIncidents, ...verifiedCommunityIncidents];
   const displayAlerts = isDemoMode ? generateMockIncidents(8) : alerts; // using incidents as fake alerts
   
   const [reportModalOpen, setReportModalOpen] = useState(false);
@@ -64,9 +78,25 @@ export default function Dashboard() {
 
   useEffect(() => {
     fetchData();
+    setVerifiedCommunityIncidents(loadVerifiedCommunityReports());
+
+    const handleStorage = () => {
+      setVerifiedCommunityIncidents(loadVerifiedCommunityReports());
+    };
+    const handleCustomEvent = () => {
+      setVerifiedCommunityIncidents(loadVerifiedCommunityReports());
+    };
+
+    window.addEventListener('storage', handleStorage);
+    window.addEventListener('community-report-verified', handleCustomEvent);
+
     // 30-second polling fallback
     const interval = setInterval(fetchData, 30000);
-    return () => clearInterval(interval);
+    return () => {
+      window.removeEventListener('storage', handleStorage);
+      window.removeEventListener('community-report-verified', handleCustomEvent);
+      clearInterval(interval);
+    };
   }, [isDemoMode]);
 
   // Sparkline Memo

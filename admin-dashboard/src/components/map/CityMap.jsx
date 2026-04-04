@@ -223,8 +223,8 @@ export default function CityMap({
 
       // Filter by selected risks - need to find the zone risk for this incident
       if (selectedRisks.length > 0) {
-        const lat = incident.latitude ?? incident.location?.coordinates?.[1];
-        const lng = incident.longitude ?? incident.location?.coordinates?.[0];
+        const lat = incident.latitude ?? incident.lat ?? incident.location?.coordinates?.[1];
+        const lng = incident.longitude ?? incident.lng ?? incident.location?.coordinates?.[0];
         if (lat != null && lng != null) {
           const zone = zones.find(z => {
             const distance = Math.sqrt((z.lat - lat) ** 2 + (z.lng - lng) ** 2);
@@ -240,8 +240,8 @@ export default function CityMap({
     });
 
     filteredIncidents.forEach((incident) => {
-      const lat = incident.latitude ?? incident.location?.coordinates?.[1];
-      const lng = incident.longitude ?? incident.location?.coordinates?.[0];
+      const lat = incident.latitude ?? incident.lat ?? incident.location?.coordinates?.[1];
+      const lng = incident.longitude ?? incident.lng ?? incident.location?.coordinates?.[0];
       if (lat == null || lng == null) return;
 
       const icon = L.divIcon({
