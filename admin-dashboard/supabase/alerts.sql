@@ -35,20 +35,22 @@ create trigger alerts_set_updated_at
 alter table public.alerts enable row level security;
 
 -- Hackathon / demo: adjust for production (service role or authenticated policies)
+drop policy if exists "Allow anon read alerts" on public.alerts;
 create policy "Allow anon read alerts"
   on public.alerts for select
   to anon, authenticated
   using (true);
 
+drop policy if exists "Allow anon insert alerts" on public.alerts;
 create policy "Allow anon insert alerts"
   on public.alerts for insert
   to anon, authenticated
   with check (true);
 
+drop policy if exists "Allow anon update alerts" on public.alerts;
 create policy "Allow anon update alerts"
   on public.alerts for update
   to anon, authenticated
   using (true)
   with check (true);
 
-alter publication supabase_realtime add table public.alerts;
