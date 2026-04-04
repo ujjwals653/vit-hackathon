@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { X, MapPin, Crosshair, Loader2, CheckCircle2, Camera } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
-import { fetchApi } from '../../lib/api';
 import {
   INCIDENT_TYPES,
   SEVERITY_LEVELS,
@@ -9,8 +8,7 @@ import {
   incidentTypeMeta,
 } from '../../lib/incidentConstants';
 import { reverseGeocode } from '../../lib/reverseGeocode';
-import { enqueueReport } from '../../lib/reportsQueue';
-import { useAuth } from '../../context/AuthContext';
+import { getReporterUserId, enqueueReport } from '../../lib/reportsQueue';
 
 const DESC_MAX = 280;
 
@@ -44,7 +42,6 @@ export default function IncidentReportModal({
   mapPickMode,
   onRequestMapPick,
 }) {
-  const { user } = useAuth();
   const [step, setStep] = useState(1);
   const [incidentType, setIncidentType] = useState(null);
   const [severityIdx, setSeverityIdx] = useState(1);
@@ -57,40 +54,11 @@ export default function IncidentReportModal({
   const [submitting, setSubmitting] = useState(false);
   const [done, setDone] = useState(null);
   const [error, setError] = useState(null);
-  const [incidentTypes, setIncidentTypes] = useState([]);
-  const [severityConfig, setSeverityConfig] = useState({ levels: [], labels: {} });
-  const [configLoading, setConfigLoading] = useState(true);
 
-  const severity = severityConfig.levels[severityIdx] || 'moderate';
+  const severity = SEVERITY_LEVELS[severityIdx];
   const hasCoords =
     (pickedLocation?.lat != null && pickedLocation?.lng != null) || !!gpsCoords;
 
-  const incidentTypeMeta = (id) => {
-    return incidentTypes.find((t) => t.id === id) || incidentTypes[incidentTypes.length - 1] || { id: 'other', label: 'Other', emoji: '🆘' };
-  };
-  // Fetch configuration data from backend
-  useEffect(() => {
-    const fetchConfig = async () => {
-      try {
-        const [typesRes, severityRes] = await Promise.all([
-          fetch('http://localhost:8000/config/incident-types'),
-          fetch('http://localhost:8000/config/severity-levels')
-        ]);
-
-        const typesData = await typesRes.json();
-        const severityData = await severityRes.json();
-
-        setIncidentTypes(typesData);
-        setSeverityConfig(severityData);
-        setConfigLoading(false);
-      } catch (error) {
-        console.error('Failed to fetch configuration:', error);
-        setConfigLoading(false);
-      }
-    };
-
-    fetchConfig();
-  }, []);
   useEffect(() => {
     if (!open) return;
     setStep(1);
@@ -168,7 +136,7 @@ export default function IncidentReportModal({
   const handleSubmit = async () => {
     setError(null);
     setSubmitting(true);
-    const userId = user?.id; // Must exist due to route protection
+    const userId = getReporterUserId();
     let photo_url = null;
     if (photoFile) {
       if (navigator.onLine) {
@@ -185,18 +153,21 @@ export default function IncidentReportModal({
 
     const lat = pickedLocation?.lat ?? gpsCoords?.lat ?? null;
     const lng = pickedLocation?.lng ?? gpsCoords?.lng ?? null;
-
-    const payload = {
-      type: incidentType,
+    const row = {
+      user_id: userId,
+      incident_type: incidentType,
       description: description.trim(),
-      latitude: lat,
-      longitude: lng,
-      photo_url: photo_url || null,
-      offline_synced: false
+      severity,
+      lat,
+      lng,
+      address: address.trim() || null,
+      photo_url,
+      status: 'pending',
+      verified: false,
     };
 
     if (!navigator.onLine) {
-      enqueueReport(payload);
+      enqueueReport(row);
       setDone({
         id: null,
         offline: true,
@@ -205,20 +176,14 @@ export default function IncidentReportModal({
       return;
     }
 
-    try {
-      const data = await fetchApi(`/incidents/?user_id=${userId}`, {
-        method: 'POST',
-        body: JSON.stringify(payload)
-      });
-      
-      setSubmitting(false);
-      setDone({ id: data ? data[0]?.id : 'unknown', offline: false });
-    } catch (e) {
-      console.error(e);
-      setSubmitting(false);
-      enqueueReport(payload);
+    const { data, error: insErr } = await supabase.from('reports').insert(row).select('id').single();
+    setSubmitting(false);
+    if (insErr) {
+      enqueueReport(row);
       setDone({ id: null, offline: true });
+      return;
     }
+    setDone({ id: data.id, offline: false });
   };
 
   if (!open) return null;
@@ -287,27 +252,21 @@ export default function IncidentReportModal({
 
           {!done && step === 1 ? (
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              {configLoading ? (
-                <div className="col-span-full flex justify-center py-8">
-                  <Loader2 className="animate-spin" size={24} />
-                </div>
-              ) : (
-                incidentTypes.map((t) => (
-                  <button
-                    key={t.id}
-                    type="button"
-                    onClick={() => setIncidentType(t.id)}
-                    className={`flex min-h-[88px] flex-col items-start justify-center rounded-2xl border-2 p-4 text-left transition-all active:scale-[0.98] ${
-                      incidentType === t.id
-                        ? 'border-brand-500 bg-brand-50 shadow-orange-glow'
-                        : 'border-surface-200 bg-white hover:border-surface-300'
-                    }`}
-                  >
-                    <span className="text-3xl">{t.emoji}</span>
-                    <span className="mt-1 text-sm font-extrabold text-surface-900">{t.label}</span>
-                  </button>
-                ))
-              )}
+              {INCIDENT_TYPES.map((t) => (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => setIncidentType(t.id)}
+                  className={`flex min-h-[88px] flex-col items-start justify-center rounded-2xl border-2 p-4 text-left transition-all active:scale-[0.98] ${
+                    incidentType === t.id
+                      ? 'border-brand-500 bg-brand-50 shadow-orange-glow'
+                      : 'border-surface-200 bg-white hover:border-surface-300'
+                  }`}
+                >
+                  <span className="text-3xl">{t.emoji}</span>
+                  <span className="mt-1 text-sm font-extrabold text-surface-900">{t.label}</span>
+                </button>
+              ))}
             </div>
           ) : null}
 
@@ -320,16 +279,16 @@ export default function IncidentReportModal({
                 <input
                   type="range"
                   min={0}
-                  max={severityConfig.levels.length - 1}
+                  max={3}
                   step={1}
                   value={severityIdx}
                   onChange={(e) => setSeverityIdx(Number(e.target.value))}
                   className="h-2 w-full cursor-pointer accent-brand-500"
                 />
                 <div className="mt-1 flex justify-between text-xs font-bold text-surface-600">
-                  {severityConfig.levels.map((s, i) => (
+                  {SEVERITY_LEVELS.map((s, i) => (
                     <span key={s} className={i === severityIdx ? 'text-brand-600' : ''}>
-                      {severityConfig.labels[s] || s}
+                      {SEVERITY_LABELS[s]}
                     </span>
                   ))}
                 </div>
@@ -430,7 +389,7 @@ export default function IncidentReportModal({
                       {meta?.label || incidentType}
                     </p>
                     <p className="mt-1 text-xs font-bold uppercase tracking-wide text-brand-600">
-                      {severityConfig.labels[severity] || severity}
+                      {SEVERITY_LABELS[severity]}
                     </p>
                     <p className="mt-2 text-sm text-surface-600">{description || '—'}</p>
                     <p className="mt-2 text-xs text-surface-500">

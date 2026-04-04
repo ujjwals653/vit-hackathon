@@ -13,7 +13,7 @@ export default function Predict() {
           RiskScan AI
         </h2>
         <p className="max-w-2xl text-sm font-medium text-surface-500 md:text-base">
-          Disaster risk prediction panel: tune simulated city sensors, run Gemini-powered JSON risk
+          Disaster risk prediction panel: tune simulated city sensors, run Claude-powered JSON risk
           assessment, and review impact radius plus prioritized actions.
         </p>
       </header>

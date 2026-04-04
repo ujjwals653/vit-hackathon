@@ -1,12 +1,8 @@
 import React from 'react';
-import { useNavigate } from 'react-router-dom';
 import NavItem from './NavItem';
 import { LayoutDashboard, FileText, BellRing, ShieldAlert, PhoneCall, LogOut, Activity, BrainCircuit } from 'lucide-react';
-import { useAuth } from '../../context/AuthContext';
 
 export default function Sidebar() {
-  const navigate = useNavigate();
-  const { signOut } = useAuth();
   const navs = [
     { id: 'dashboard', label: 'Live Dashboard', icon: LayoutDashboard, path: '/' },
     { id: 'reports', label: 'Community Feed', icon: FileText, path: '/reports' },
@@ -50,10 +46,7 @@ export default function Sidebar() {
         </div>
 
         {/* Logout Button */}
-        <button 
-          onClick={async () => { await signOut(); navigate('/login'); }}
-          className="w-full flex items-center justify-center gap-2.5 py-3.5 rounded-xl border border-surface-200 text-surface-600 hover:bg-surface-50 hover:text-surface-900 font-bold transition-all hover:shadow-sm active:scale-95"
-        >
+        <button className="w-full flex items-center justify-center gap-2.5 py-3.5 rounded-xl border border-surface-200 text-surface-600 hover:bg-surface-50 hover:text-surface-900 font-bold transition-all hover:shadow-sm active:scale-95">
           <LogOut size={18} />
           Logout
         </button>

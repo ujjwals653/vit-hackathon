@@ -1,5 +1,5 @@
 import React from 'react';
-import { Routes, Route, useLocation } from 'react-router-dom';
+import { Routes, Route } from 'react-router-dom';
 import Sidebar from './components/shared/Sidebar';
 import TopStatusBar from './components/shared/TopStatusBar';
 import AlertToastStack from './components/alerts/AlertToastStack';
@@ -8,43 +8,10 @@ import Reports from './pages/Reports';
 import Alerts from './pages/Alerts';
 import Advice from './pages/Advice';
 import Predict from './pages/Predict';
-import Login from './pages/Login';
 import { useOnlineReportsFlush } from './hooks/useOnlineReportsFlush';
-import { useAuth } from './context/AuthContext';
-import { Navigate } from 'react-router-dom';
 
 function App() {
   const { syncing, message } = useOnlineReportsFlush();
-  const { user, loading } = useAuth();
-  const location = useLocation();
-  const isLoginPage = location.pathname === '/login';
-
-  if (loading) {
-    return (
-      <div className="flex h-screen items-center justify-center bg-surface-100">
-        <div className="h-8 w-8 animate-spin rounded-full border-4 border-brand-500 border-t-transparent" />
-      </div>
-    );
-  }
-
-  if (!user && !isLoginPage) {
-    return <Navigate to="/login" replace />;
-  }
-  if (user && isLoginPage) {
-    return <Navigate to="/" replace />;
-  }
-
-  // If it's the login page, render only the Login component
-  if (isLoginPage) {
-    return (
-      <>
-        <Routes>
-          <Route path="/login" element={<Login />} />
-        </Routes>
-        <AlertToastStack />
-      </>
-    );
-  }
 
   return (
     <div className="relative flex h-screen overflow-hidden bg-surface-100 text-surface-800">
@@ -79,4 +46,3 @@ function App() {
 }
 
 export default App;
-

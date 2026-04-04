@@ -39,6 +39,7 @@ dependencies:
   latlong2: ^0.9.1
   supabase_flutter: ^2.5.4
   http: ^1.2.1
+  image_picker: ^1.1.2
 
 dev_dependencies:
   flutter_test:
